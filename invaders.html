@@ -211,7 +211,7 @@ function audioInit() {
   } catch (e) { AC = null; }
 }
 function tone(f, dur, type = 'square', vol = 0.2, slide = 0, when = 0) {
-  if (!AC || !settings.sound) return;
+  if (!AC || !settings.sound || AC.state !== 'running') return;
   const t = AC.currentTime + when, o = AC.createOscillator(), a = AC.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t);
   if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f + slide), t + dur);
@@ -220,7 +220,7 @@ function tone(f, dur, type = 'square', vol = 0.2, slide = 0, when = 0) {
   o.connect(a); a.connect(master); o.start(t); o.stop(t + dur + 0.02);
 }
 function noise(dur, vol = 0.3, freq = 1200, when = 0) {
-  if (!AC || !settings.sound) return;
+  if (!AC || !settings.sound || AC.state !== 'running') return;
   const t = AC.currentTime + when, s = AC.createBufferSource(), f = AC.createBiquadFilter(), a = AC.createGain();
   s.buffer = noiseBuf; s.loop = true; f.type = 'lowpass'; f.frequency.setValueAtTime(freq, t);
   f.frequency.exponentialRampToValueAtTime(100, t + dur);
@@ -493,7 +493,7 @@ function startBoss() {
   const hp = d.hp * (loop ? Math.pow(2.6, loop) * (1 + (3 - idx) * 0.8) : 1);
   G.form = null;
   G.boss = { def: d, x: W / 2, y: -60, hp, max: hp, t: 0, intro: 3, atk: 1.2, last: '', rage: false, flash: 0, dying: 0, open: 0, jump: 0, ox: 0 };
-  banner('WARNING', d.name, 3);
+  banner('WARNING', d.name, 3); rumble(600, 0.5);
   addGlitch(1.1); shake = 6; sfx.roar();
 }
 const bspeed = () => (G.slow > 0 ? 1 - 0.1 * R('frost') : 1) * (1 - 0.14 * R('slow'));
@@ -613,7 +613,7 @@ function damageBoss(d) {
     b.hp = 0; b.dying = 2.2; G.timers.length = 0; G.bullets.length = 0; G.beams.length = 0;
     G.score += 500 * G.round; G.souls += Math.round((20 + 5 * G.round) * (1 + 0.5 * R('greed')));
     for (const e of G.enemies) killEnemy(e, 3);
-    sfx.roar();
+    sfx.roar(); rumble(900, 0.7);
   }
 }
 
@@ -657,7 +657,7 @@ function hurt() {
   if (p.ward > 0) { p.ward--; p.inv = 0.8; burst(p.x, p.y, ['#fff', '#b9c6f2'], 30, 90); float('WARDED', p.x, p.y - 16, '#fff'); sfx.pickup(); return; }
   G.hp--; p.inv = 1.4; shake = 8; addGlitch(0.9); sfx.hurt();
   burst(p.x, p.y, ['#f2f4ff', '#6ff7e8', '#ff2a6d'], 36, 110);
-  if (navigator.vibrate) try { navigator.vibrate(80); } catch (e) {}
+  if (pad.active) rumble(220, 0.9); else if (navigator.vibrate) try { navigator.vibrate(80); } catch (e) {}
   if (G.hp <= 0) {
     if (R('revive')) {
       G.relics.revive = 0; G.revived = true; G.hp = Math.ceil(G.maxhp / 2); p.inv = 3; G.bullets.length = 0; G.beams.length = 0;
@@ -706,7 +706,7 @@ function update(dt) {
   p.inv -= dt; p.phase -= dt; p.cd -= dt; p.web -= dt; p.frenzy = (p.frenzy || 0) - dt;
   if (p.phase > 0) p.inv = Math.max(p.inv, 0.15);
   const speed = 135 * (p.web > 0 ? 0.45 : 1) * (p.phase > 0 ? 1.5 : 1);
-  const dir = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
+  const dir = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0) || pad.x;
   const ox = p.x;
   if (dir) { p.tx = null; p.x += dir * speed * dt; }
   else if (p.tx !== null) p.x += clamp(p.tx - p.x, -speed * 1.7 * dt, speed * 1.7 * dt);
@@ -1199,19 +1199,24 @@ function drawTitle() {
   drawGhost(W / 2, top + 130 + Math.sin(time * 2) * 3, 3, Math.sin(time * 1.3), GHOST);
   const list = ['eye', 'skull', 'bat', 'spider', 'wraith', 'maw'];
   list.forEach((k, i) => g.drawImage(SPR[k][Math.floor(time * 2 + i) % 2], 33 + i * 31, top + 168 + Math.round(Math.sin(time * 2 + i) * 2)));
-  const by = Math.min(H - 106, top + 192);
+  const by = Math.min(H - 108, top + 192);
   button(40, by, 160, 24, 'BEGIN THE HAUNTING', () => newRun(), '#ff2a6d');
   button(40, by + 29, 160, 18, 'GLITCH FX: ' + (settings.glitch ? 'FULL' : 'LOW'), () => { settings.glitch = settings.glitch ? 0 : 1; save('glitch', settings.glitch); });
   button(40, by + 51, 160, 18, 'HOW TO PLAY', () => setState('help'));
   text(best.score ? 'BEST ' + best.score + '  NIGHT ' + best.round : 'FLASHING IMAGES - LOW FX AVAILABLE', W / 2, by + 77, '#9d86c0');
+  const note = pad.blocked ? 'CONTROLLER BLOCKED IN THIS VIEW'
+    : !pad.active ? ''
+    : settings.sound && (!AC || AC.state !== 'running') ? 'CLICK OR TAP ONCE FOR SOUND'
+    : 'A: SELECT   START: BEGIN';
+  if (note) text(note, W / 2, by + 90, '#ffd34d');
 }
 function drawHelp() {
   g.fillStyle = 'rgba(5,2,8,.8)'; g.fillRect(6, 12, W - 12, H - 24);
   glitchText('HOW TO HAUNT', W / 2, 24, '#fff', 2);
   const lines = [
-    ['MOVE', 'DRAG ANYWHERE. OR ARROWS / A D, OR MOUSE.'],
+    ['MOVE', pad.active ? 'LEFT STICK OR D-PAD.' : 'DRAG ANYWHERE. OR ARROWS / A D, OR MOUSE.'],
     ['SHOOT', 'AUTOMATIC. YOUR BOLTS PASS THROUGH GRAVES.'],
-    ['PHASE', 'PHASE BUTTON, SPACE, OR CLICK. PASS THROUGH ALL HARM FOR A MOMENT.'],
+    ['PHASE', (pad.active ? 'A, B, X, BUMPERS OR TRIGGERS.' : 'PHASE BUTTON, SPACE, OR CLICK.') + ' PASS THROUGH ALL HARM FOR A MOMENT.'],
     ['SURVIVE', 'EACH NIGHT IS 3 WAVES AND A BOSS. DO NOT LET THE HORDE REACH YOU.'],
     ['RELICS', 'TAKE ONE AFTER EACH FIGHT. SPEND SOULS TO REROLL, OR REFUSE TO HEAL.'],
     ['DEATH', 'IS PERMANENT. SURVIVE 4 NIGHTS TO SEE DAWN.']
@@ -1222,6 +1227,7 @@ function drawHelp() {
     for (const l of wrap(d, 34)) { text(l, 16, y, '#d9c8ef', 1, 'left'); y += 9; }
     y += 5;
   }
+  if (pad.active) text('START: PAUSE   BACK: SOUND', W / 2, H - 52, '#ffd34d');
   button(60, H - 40, 120, 20, 'BACK', () => setState('title'));
 }
 function drawRelics() {
@@ -1332,6 +1338,10 @@ function render() {
     else if (state === 'dead') drawDead();
     else if (state === 'victory') drawVictory();
   }
+  if (pad.toastT > 0) {
+    g.fillStyle = 'rgba(5,2,8,.85)'; g.fillRect(0, H - 12, W, 12);
+    text(pad.toast, W / 2, H - 10, '#6ff7e8');
+  }
   present();
 }
 
@@ -1367,7 +1377,7 @@ let drag = null, down = null;
 stage.addEventListener('pointerdown', onDown);
 document.getElementById('bar').addEventListener('pointerdown', e => { if (e.target.id === 'bar') onDown(e); });
 function onDown(e) {
-  e.preventDefault(); audioInit();
+  e.preventDefault(); audioInit(); pad.active = false;
   if (state === 'play') {
     if (e.pointerType === 'mouse') { if (e.button === 0) doPhase(); return; }
     drag = { id: e.pointerId, x: e.clientX };
@@ -1406,13 +1416,13 @@ phaseBtn.addEventListener('pointerdown', e => { e.preventDefault(); audioInit();
 phaseBtn.addEventListener('click', e => { if (e.detail === 0 && state === 'play') doPhase(); });
 pauseBtn.addEventListener('click', () => { audioInit(); togglePause(); pauseBtn.blur(); });
 function muteLabel() { muteBtn.textContent = settings.sound ? 'SND ON' : 'SND OFF'; }
-muteBtn.addEventListener('click', () => {
+function toggleSound() {
   settings.sound = settings.sound ? 0 : 1; save('sound', settings.sound); muteLabel();
   if (settings.sound) audioInit(); else if (AC) AC.suspend().catch(() => {});
-  muteBtn.blur();
-});
+}
+muteBtn.addEventListener('click', () => { toggleSound(); muteBtn.blur(); });
 window.addEventListener('keydown', e => {
-  keys[e.code] = true; audioInit();
+  keys[e.code] = true; audioInit(); pad.active = false;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
   if (e.code === 'KeyP' || e.code === 'Escape') { togglePause(); return; }
@@ -1429,6 +1439,70 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (state === 'play') setState('pause'); if (AC) AC.suspend().catch(() => {}); }
   else if (settings.sound && AC) AC.resume().catch(() => {});
 });
+
+/* ----- game controllers ----- */
+const pad = { x: 0, active: false, count: 0, blocked: false, prev: [], navDir: 0, navT: 0, toast: '', toastT: 0, last: null };
+const PAD_PHASE = [0, 1, 2, 4, 5, 6, 7];   // A B X LB RB LT RT
+const DEAD = 0.22;
+function readPads() {
+  if (!navigator.getGamepads || pad.blocked) return [];
+  try { return Array.from(navigator.getGamepads()).filter(p => p && p.connected); }
+  catch (e) { pad.blocked = true; return []; }     // embedding page disallows the Gamepad API
+}
+function rumble(ms, strength) {
+  const a = pad.active && pad.last && pad.last.vibrationActuator;
+  if (!a || !a.playEffect) return;
+  try { a.playEffect('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.6 }).catch(() => {}); } catch (e) {}
+}
+function pollPad(dt) {
+  pad.toastT -= dt;
+  const list = readPads();
+  if (list.length > pad.count) { pad.toast = 'CONTROLLER CONNECTED'; pad.toastT = 2; }
+  if (list.length < pad.count) {
+    pad.toast = 'CONTROLLER DISCONNECTED'; pad.toastT = 3;
+    if (!list.length) { if (state === 'play' && pad.active) setState('pause'); pad.active = false; pad.last = null; }
+  }
+  pad.count = list.length;
+  // merge every connected pad, so whichever one is picked up just works
+  const down = []; let ax = 0, ay = 0;
+  for (const p of list) {
+    let used = false;
+    p.buttons.forEach((b, i) => { if (b.pressed || b.value > 0.5) { down[i] = true; used = true; } });
+    const x = p.axes[0] || 0, y = p.axes[1] || 0;
+    if (Math.abs(x) > Math.abs(ax)) ax = x;
+    if (Math.abs(y) > Math.abs(ay)) ay = y;
+    if (used || Math.abs(x) > DEAD || Math.abs(y) > 0.6) pad.last = p;
+  }
+  const hit = i => down[i] && !pad.prev[i];
+  const stick = Math.abs(ax) > DEAD ? Math.sign(ax) * Math.min(1, (Math.abs(ax) - DEAD) / (0.95 - DEAD)) : 0;
+  pad.x = (down[15] ? 1 : 0) - (down[14] ? 1 : 0) || stick;
+  const nav = down[13] || down[15] || ay > 0.6 || ax > 0.6 ? 1 : down[12] || down[14] || ay < -0.6 || ax < -0.6 ? -1 : 0;
+  const anyNew = down.some((d, i) => d && !pad.prev[i]);
+  if (anyNew || pad.x || nav) { pad.active = true; if (anyNew) audioInit(); }
+  let navStep = 0;
+  if (nav !== pad.navDir) { navStep = nav; pad.navDir = nav; pad.navT = 0.4; }
+  else if (nav && (pad.navT -= dt) <= 0) { navStep = nav; pad.navT = 0.16; }
+  const before = state;
+  if (hit(8)) toggleSound();
+  if (before === 'play') {
+    pad.navT = 1e9;   // a direction still held from combat must not move a menu cursor
+    if (hit(9)) togglePause();
+    else if (PAD_PHASE.some(hit)) doPhase();
+  } else if (before === 'pause' && (hit(9) || hit(1))) togglePause();
+  else if (before === 'help' && hit(1)) setState('title');
+  else if ((before === 'title' || before === 'dead') && hit(9)) press(0);
+  else if (buttons.length) {
+    const n = buttons.length;
+    // relic, death and dawn screens ignore early input so a mashed PHASE cannot choose for you
+    const guarded = before === 'relic' || before === 'dead' || before === 'victory';
+    const ready = !guarded || stateT >= 0.55;
+    if (navStep) sel = sel < 0 ? 0 : (sel + navStep + n) % n;
+    else if (hit(0) && ready) { if (sel < 0) sel = 0; else press(sel); }
+  }
+  // keep a visible cursor on the simple menus
+  if (pad.active && sel < 0 && (state === 'title' || state === 'help' || state === 'pause')) sel = 0;
+  pad.prev = down;
+}
 
 let lastPhase = '';
 function syncPhaseButton() {
@@ -1455,7 +1529,9 @@ function step(dt) {
 }
 let last = performance.now(), acc = 0;
 function frame(now) {
-  acc += Math.min(0.1, (now - last) / 1000); last = now;
+  const elapsed = Math.min(0.1, (now - last) / 1000);
+  acc += elapsed; last = now;
+  pollPad(elapsed);
   let n = 0;
   while (acc >= 1 / 60 && n++ < 6) { step(1 / 60); acc -= 1 / 60; }
   render(); music(); syncPhaseButton();

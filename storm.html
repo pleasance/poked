@@ -113,6 +113,7 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 192 / 136; ima
       <p>Collect every carrot to clear the forest. Each hop or wait is one turn.</p>
       <p>The sky gives you five turns of warning before a storm. Every turn you spend outside in one costs a heart.</p>
       <p>Caves are safe. Wait inside until the rain stops.</p>
+      <p class="dim">Controller: D-pad or left stick to hop, A to wait, Start to begin.</p>
       <button class="btn" id="startBtn" type="button">BEGIN</button>
     </div>
 
@@ -138,7 +139,7 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 192 / 136; ima
       <button class="pad right" type="button" id="bRight" aria-label="Hop right">&#8594;</button>
     </div>
     <button class="wait" type="button" id="bWait" aria-label="Wait one turn">WAIT<br>1 TURN</button>
-    <p class="legend"><b>Arrows</b> or <b>WASD</b> to hop, <b>Space</b> to wait. On a phone, swipe the forest. Blue outlines mark caves once the sky turns.</p>
+    <p class="legend"><b>Arrows</b> or <b>WASD</b> to hop, <b>Space</b> to wait. On a phone, swipe the forest. With a controller, use the <b>D-pad</b> or <b>left stick</b> to hop and <b>A</b> to wait. Blue outlines mark caves once the sky turns. <span id="padNote"></span></p>
   </div>
 </div>
 
@@ -446,7 +447,7 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 192 / 136; ima
     tickStorm();
     var inCave = caveAt(player.x, player.y);
     if (storm.phase === 'storm' && !inCave) {
-      hp--; hurtT = 300; shake = 8;
+      hp--; hurtT = 300; shake = 8; rumble(250, 0.8);
       floaters.push({ x: player.x * TS, y: player.y * TS - 2, text: '-1', col: '#ff5a5f', life: 700 });
       setMsg('Rain lashes you. You are out in the open.', 'bad', true);
     } else if (inCave && !wasInCave) {
@@ -466,7 +467,7 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 192 / 136; ima
   }
 
   function die() {
-    state = 'dead'; hp = 0;
+    state = 'dead'; hp = 0; deathT = performance.now(); rumble(500, 1);
     var fresh = total > best;
     if (fresh) { best = total; saveBest(best); }
     el.deadCarrots.textContent = String(total);
@@ -531,6 +532,60 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 192 / 136; ima
   document.getElementById('startBtn').addEventListener('click', start);
   document.getElementById('againBtn').addEventListener('click', start);
 
+  /* ---------- gamepad ---------- */
+  var deathT = 0, padKey = '', padNext = 0, padHeld = {};
+  var padNote = document.getElementById('padNote');
+  function activePad() {
+    var list = [];
+    try { list = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) { return null; }
+    for (var i = 0; i < list.length; i++) if (list[i] && list[i].connected) return list[i];
+    return null;
+  }
+  function rumble(ms, strong) {
+    var gp = activePad();
+    try {
+      if (gp && gp.vibrationActuator && gp.vibrationActuator.playEffect) {
+        gp.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * 0.6 });
+      }
+    } catch (e) {}
+  }
+  function pollPad(ts) {
+    var gp = activePad();
+    if (!gp) return;
+    var b = gp.buttons;
+    function down(i) { return !!(b[i] && b[i].pressed); }
+    function edge(i) { var now = down(i), was = !!padHeld[i]; padHeld[i] = now; return now && !was; }
+    var a = edge(0), x = edge(2), st = edge(9), bb = edge(1);
+    if (state !== 'play') {
+      if ((a || st || x || bb) && performance.now() - deathT > 800) start();
+      padKey = '';
+      return;
+    }
+    if (a || x) throttled(0, 0);
+    var dx = 0, dy = 0;
+    if (down(14)) dx = -1; else if (down(15)) dx = 1;
+    if (down(12)) dy = -1; else if (down(13)) dy = 1;
+    if (!dx && !dy) {
+      var ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+      if (Math.max(Math.abs(ax), Math.abs(ay)) > 0.55) {
+        if (Math.abs(ax) > Math.abs(ay)) dx = ax > 0 ? 1 : -1; else dy = ay > 0 ? 1 : -1;
+      }
+    }
+    if (!dx && !dy) { padKey = ''; return; }
+    var key = dx + ',' + dy;
+    if (key !== padKey) { padKey = key; padNext = ts + 320; throttled(dx, dy); }
+    else if (ts >= padNext) { padNext = ts + 150; throttled(dx, dy); }
+  }
+  window.addEventListener('gamepadconnected', function () {
+    padNote.textContent = 'Controller connected.';
+    if (state === 'play') { el.msg.textContent = 'Controller connected.'; el.msg.setAttribute('data-tone', 'good'); }
+  });
+  window.addEventListener('gamepaddisconnected', function () {
+    padNote.textContent = activePad() ? 'Controller connected.' : '';
+    padKey = ''; padHeld = {};
+  });
+  if (activePad()) padNote.textContent = 'Controller connected.';
+
   /* ---------- ambience ---------- */
   var drops = [], flies = [], i0;
   for (i0 = 0; i0 < 70; i0++) drops.push({ x: Math.random() * (VW + 20), y: Math.random() * VH, s: 0.8 + Math.random() * 0.5 });
@@ -543,6 +598,7 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 192 / 136; ima
     var dt = Math.min(50, ts - last) || 16; last = ts;
     var ph = shownPhase(), i;
     var ease = Math.min(1, dt * 0.02);
+    pollPad(ts);
     vx += (player.x - vx) * ease; vy += (player.y - vy) * ease;
     if (Math.abs(player.x - vx) < 0.01) vx = player.x;
     if (Math.abs(player.y - vy) < 0.01) vy = player.y;

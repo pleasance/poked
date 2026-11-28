@@ -217,6 +217,7 @@ canvas {
     </div>
     <div class="help">
       <p><b>Hop diagonally</b> with the pad, the arrow keys or W A S D (Up goes up-right, Right goes down-right, Down goes down-left, Left goes up-left), or Q E Z C for the four corners. Swipe on the board works too. Step on every tile enough times to change its color. <b>P</b> pauses.</p>
+      <p id="padStatus"><b>Controller:</b> D-pad or left stick to hop, A or Start to begin and pause, Select for sound. Press any button to connect.</p>
       <button type="button" class="mini" id="muteBtn">Sound: on</button>
     </div>
   </section>
@@ -649,6 +650,7 @@ canvas {
     pending = null;
     burst(P.x, P.y - 6, ['#ffffff', '#ff8fc2', '#e84a6a'], 16, 90);
     sfxHit();
+    rumble();
   }
 
   function enemyHopDur() { return Math.max(0.2, 0.3 - level * 0.01); }
@@ -849,6 +851,7 @@ canvas {
   function frame(now) {
     var dt = Math.min(0.05, (now - last) / 1000 || 0);
     last = now;
+    pollPad(now);
     update(dt);
     draw();
     requestAnimationFrame(frame);
@@ -908,6 +911,84 @@ canvas {
     el.mute.textContent = 'Sound: ' + (muted ? 'off' : 'on');
   }
   el.mute.addEventListener('click', function () { initAudio(); toggleMute(); });
+
+  /* ---------- gamepad ---------- */
+  var padPrev = {}, padLast = {};
+  var padStatus = document.getElementById('padStatus');
+  var PAD_DIR = { 12: 'UR', 13: 'DL', 14: 'UL', 15: 'DR', 3: 'UR', 0: 'DL', 2: 'UL', 1: 'DR' };
+  var PAD_REPEAT = 230;
+  function connectedPads() {
+    var list = [], all = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (var i = 0; i < all.length; i++) if (all[i] && all[i].connected) list.push(all[i]);
+    return list;
+  }
+  function refreshPadStatus() {
+    var list = connectedPads();
+    if (!padStatus) return;
+    if (list.length) {
+      var name = list[0].id.replace(/\s*\(.*$/, '').slice(0, 40);
+      padStatus.innerHTML = '<b>Controller connected:</b> ' + name.replace(/</g, '') + '. D-pad or left stick to hop, A or Start to begin and pause, Select for sound.';
+    } else {
+      padStatus.innerHTML = '<b>Controller:</b> D-pad or left stick to hop, A or Start to begin and pause, Select for sound. Press any button to connect.';
+    }
+  }
+  window.addEventListener('gamepadconnected', function () { refreshPadStatus(); el.live.textContent = 'Controller connected'; });
+  window.addEventListener('gamepaddisconnected', function () {
+    refreshPadStatus();
+    if (state === 'play') pause();
+  });
+  function rumble() {
+    var list = connectedPads();
+    list.forEach(function (g) {
+      var a = g.vibrationActuator;
+      if (a && a.playEffect) {
+        try { a.playEffect('dual-rumble', { duration: 250, strongMagnitude: 0.8, weakMagnitude: 0.4 }); } catch (err) { /* not supported */ }
+      }
+    });
+  }
+  function pollPad(now) {
+    var list = connectedPads();
+    for (var n = 0; n < list.length; n++) {
+      var g = list[n];
+      var prev = padPrev[g.index] || (padPrev[g.index] = {});
+      var cur = {};
+      var anyEdge = false;
+      function press(b) { return !!(g.buttons[b] && g.buttons[b].pressed); }
+      var keys = [0, 1, 2, 3, 8, 9, 12, 13, 14, 15], k;
+      for (k = 0; k < keys.length; k++) {
+        cur[keys[k]] = press(keys[k]);
+        if (cur[keys[k]] && !prev[keys[k]]) anyEdge = true;
+      }
+      /* stick: quadrant of the left stick picks the diagonal */
+      var ax = g.axes[0] || 0, ay = g.axes[1] || 0, mag = Math.sqrt(ax * ax + ay * ay);
+      var stickDir = null;
+      if (mag > 0.55) stickDir = ax < 0 ? (ay < 0 ? 'UL' : 'DL') : (ay < 0 ? 'UR' : 'DR');
+      cur.stick = stickDir;
+      if (stickDir && prev.stick !== stickDir) anyEdge = true;
+
+      if (anyEdge) initAudio();
+      if (anyEdge) refreshPadStatus();
+
+      if (!el.overlay.hidden) {
+        if ((cur[0] && !prev[0]) || (cur[9] && !prev[9])) ovAction();
+      } else {
+        if (cur[9] && !prev[9]) pause();
+        var firedKey = {};
+        var sources = [];
+        for (var key in PAD_DIR) if (cur[key]) sources.push({ id: 'b' + key, dir: PAD_DIR[key], was: prev[key] });
+        if (stickDir) sources.push({ id: 's', dir: stickDir, was: prev.stick === stickDir });
+        for (var s = 0; s < sources.length; s++) {
+          var src = sources[s], t = padLast[g.index + src.id];
+          if (!src.was || (t !== undefined && now - t > PAD_REPEAT)) {
+            padLast[g.index + src.id] = now;
+            input(src.dir);
+          }
+        }
+      }
+      if (cur[8] && !prev[8]) toggleMute();
+      padPrev[g.index] = cur;
+    }
+  }
 
   /* ---------- boot ---------- */
   setupLevel(false);
