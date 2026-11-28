@@ -165,11 +165,11 @@ function drawSky(dt){
 }
 
 /* ---------- hub ---------- */
-const HW=32,HH=26,TOPROWS=12;
+const HW=46,HH=26,TOPROWS=12;
 const TOP=["         gggggggggggggg", "      gggggggggggggggggggg", "     gggggggggggggggggggggg", "    gggggggggggggggggggggggg", "    gggggggggggggggggggggggg", "   gggggggggggggggggggggggggg", "   gggggggggggggggggggggggggg", "   gggggggggggggggggggggggggg", "   gggggggggggggggggggggggggg", "    gggggggggggggggggggggggg", "    gggggggggggggggggggggggg", "     gggggggggggggggggggggg"].map(r=>r.padEnd(HW,' '));
-const HUB=["      gggggggggggggggggggg", "       ###########ppppppp", "    ##############pppppppppp", "  ################pppppppppppp", "  ################pppppppppppp", " #################ppppppppppppp", " ##########~~~~~##ppppppppppppp", " ##########~~~~~##ppppppppppppp", " #############~~##ppppppppppppp", "  ################pppppppppppp", "  ################pppppppppppp", "   ###############ppppppppppp", "     #############ppppppppp", ""].map(r=>r.padEnd(HW,' '));
+const HUB=["      gggggggggggggggggggg", "       ###########ppppppppppppppppppp", "    ##############ppppppppppppppppppppppp", "  ################pppppppppppppppppppppppppp", "  ################ppppppppppppppppppppppppppp", " #################ppppppppppppppppppppppppppp", " ##########~~~~~##ppppppppppppppppppppppppppp", " ##########~~~~~##ppppppppppppppppppppppppppp", " #############~~##ppppppppppppppppppppppppppp", "  ################ppppppppppppppppppppppppppp", "  ################ppppppppppppppppppppppppppp", "   ###############ppppppppppppppppppppppppppp", "     #############ppppppppppppppppppppppppp", ""].map(r=>r.padEnd(HW,' '));
 const LC=26;
-const DROWS=["          ######                ", "          ######                ", "       dddddddddddd             ", "     dddddddddddddddd           ", "    dddddddddddddddddd          ", "    dddddddddddddddddd          ", "    dddddddddddddddddd          ", "    dddddddddddddddddd          ", "    dddddddddddddddddd          ", "    dddddddddddddddddd          ", "     dddddddddddddddd           ", "       dddddddddddd             ", "                                ", "                                ", "                                "];
+const DROWS=["          ######          ppppppppppppppp     ", "          ######        ppppppppppppppppppp   ", "       dddddddddddd    ppppppppppppppppppppp  ", "     dddddddddddddddd  ppppppppppppppppppppp  ", "    dddddddddddddddddd ppppppppppppppppppppp  ", "    dddddddddddddddddd ppppppppppppppppppppp  ", "    dddddddddddddddddd ppppppppppppppppppppp  ", "    dddddddddddddddddd ppppppppppppppppppppp  ", "    dddddddddddddddddd  ppppppppppppppppppp   ", "    dddddddddddddddddd    ppppppppppppppp     ", "     dddddddddddddddd                         ", "       dddddddddddd                           ", "                                              ", "                                              ", "                                              "];
 DROWS.forEach((r,i)=>{HUB[13+i]=r.padEnd(HW,' ')});
 const LEFT=["       ffffffffffff       ", "   ffffffffffffffffffff   ", " fffffffffffffffffffffffff", "ffffffffffffffffffffffffff", "ffffffffffffffffffffffffff", "ffffffffffffffffffffffffff", "ffffffffffffffffffffffffff", "ffffffffffffffffffffffffff", "ffffffffffffffffffffffffff", "ffffffffffffffffffffffffff", "ffffffffffffffffffffffffff", " ffffffffffffffffffffffff ", "    fffffffffffffffffff   ", "                          "];
 HUB.forEach((r,ty)=>{const f=r.search(/\S/);if(f>0&&LEFT[ty]&&LEFT[ty][LC-1]==='f')HUB[ty]='f'.repeat(f)+r.slice(f)});
@@ -223,7 +223,7 @@ function drawHub(){
  for(let tx=-LC;tx<HW;tx++){
   if(tx*T<camX-T||tx*T>camX+W)continue;
   let ly=-1;for(let ty=-TOPROWS;ty<HH;ty++)if('#~pgfd'.includes(hubCh(tx,ty)))ly=ty;
-  if(ly<0)continue;const y0=(ly+1)*T,L=tx<0?Math.max(10,40+tx*.9+(((tx*7)%3+3)%3)*5):Math.max(8,48-Math.abs(tx-15.5)*3.2+((tx*7)%3)*5);
+  if(ly<0)continue;const y0=(ly+1)*T,L=tx<0?Math.max(10,40+tx*.9+(((tx*7)%3+3)%3)*5):Math.max(8,52-Math.abs(tx-20)*2+((tx*7)%3)*5);
   c.fillStyle='#3b2c78';c.fillRect(tx*T,y0,T,L*.5);c.fillStyle='#2c2060';c.fillRect(tx*T+2,y0+L*.5,12,L*.3);
   c.fillStyle='#201650';c.fillRect(tx*T+5,y0+L*.8,6,L*.25);c.fillStyle='#5a44a0';c.fillRect(tx*T+3,y0+2,1,4);
   if((tx*5)%4===0){c.fillStyle='#3df2ff';c.fillRect(tx*T+8,y0+L*.4,1,3)}
@@ -263,13 +263,13 @@ function drawHub(){
   if(fish.st==='bite'){c.fillStyle='#8fe0ff';c.fillRect(fish.tx-5,fish.ty+3,10,1)}
  }
  drawBuilding();
- forestBG();danceBG();
+ forestBG();danceBG();fountainBG();
  // actors, y-sorted
  const act=NPCS.filter(n=>!n.off).map(n=>({y:n.y,f:()=>{const b=Math.round(Math.sin(time*2+n.x)*1+(n.hy||0));if(!n.ns){c.fillStyle='rgba(0,0,0,.3)';c.fillRect(n.x-6,n.y+7,12,2)}(n.draw?n.draw(n,b):drawS(n.S,n.x,n.y-2+b,2,n.x>P.x?0:1))}}));
  act.push({y:P.y,f:()=>{c.fillStyle='rgba(0,0,0,.3)';c.fillRect(P.x-6,P.y+7,12,2);const bob=P.walk&&!(fish.st==='wait')?Math.abs(Math.sin(P.walk))*-2:0;drawS(S_PLAYER,P.x,P.y-2+bob+(P.hy||0)+(TS.seat>=0?2:0),P.sz?(P.sz.k==='s'?1:3):2,P.face<0)}});
  parkActors(act);
  teaActors(act);
- forestActors(act);danceActors(act);
+ forestActors(act);danceActors(act);fountainActors(act);
  act.sort((a,b)=>a.y-b.y).forEach(a=>a.f());
  parkCanopies();
  // catch banner
@@ -328,6 +328,7 @@ function updHub(dt){
  updTea(dt);
  updRW(dt);
  updDance(dt);
+ updFountain(dt);
  if(dlg){updDlg(dt);return}
  if(TS.seat>=0){teaSeated();return}
  const mv=getMove(),busy=fish.st==='wait'||fish.st==='bite';
@@ -438,7 +439,8 @@ function genRoom(){
 function startRun(){
  mode='dun';closeDlg();$('over').hidden=true;$('draft').hidden=true;
  const mx=6+meta.hpL*2;
- R={max:mx,hp:mx,dmg:1+meta.dmgL*.5,rate:1,multi:1,pierce:0,bounce:0,spd:1,kills:0,sh:0,room:0,done:false};
+ R={max:mx,hp:mx,dmg:1+meta.dmgL*.5,rate:1,multi:1,pierce:0,bounce:0,spd:1,kills:0,sh:0,room:0,done:false,bub:meta.bub?3:0};
+ if(meta.bub){meta.bub=false;save();toast('Water bubble active: absorbs 3 hits.',2400)}
  applyBuff();P.cd=.3;P.dcd=0;genRoom();
 }
 function enterHub(gain){
@@ -447,6 +449,7 @@ function enterHub(gain){
 }
 function hurt(n){
  if(P.inv>0||P.dash>0||D.state==='dead')return;
+ if(R.bub>0){R.bub--;P.inv=.8;shake=3;sfx(900,.15,'sine',.07,-500);burst(P.x,P.y,14,['#8fe8ff','#fff','#3df2ff'],90);toast(R.bub?`BUBBLE ABSORBED. ${R.bub} LEFT`:'BUBBLE POPPED!',1400);return}
  R.hp-=n;P.inv=1;gl=1;shake=6;sfx(120,.25,'sawtooth',.08,-60);burst(P.x,P.y,10,['#ff3d6e','#fff'],80);
  if(R.hp<=0)die();
 }
@@ -620,7 +623,7 @@ function drawDun(){
   c.fillStyle='rgba(0,0,0,.35)';c.fillRect(P.x-6,P.y+6,12,3);
   if(D.state==='dead')return;
   if(P.inv>0)c.globalAlpha=.5;
-  drawS(S_PLAYER,P.x,P.y-2+(P.walk?Math.abs(Math.sin(P.walk))*-2:0),2,P.face<0,false);c.globalAlpha=1;
+  drawS(S_PLAYER,P.x,P.y-2+(P.walk?Math.abs(Math.sin(P.walk))*-2:0),2,P.face<0,false);c.globalAlpha=1;if(R.bub>0)drawBubble(P.x,P.y-2,R.bub);
  }});
  act.sort((a,b)=>a.y-b.y).forEach(a=>a.f());
  // auto-aim reticle
@@ -943,15 +946,18 @@ function updCam(){
  if(camSnap){cfx=tx;cfy=ty;camSnap=false}else{cfx+=(tx-cfx)*.12;cfy+=(ty-cfy)*.12}
  camX=Math.round(cfx);camY=Math.round(cfy);
 }
-const TREES=[[19,3],[23,3],[27,4],[20,9],[25,10],[28,8]];
-const BENCHES=[{x:21*T+8,y:5*T+10},{x:26*T+8,y:8*T+10}];
+const TREES=[[19,3],[23,3],[27,4],[20,9],[25,10],[28,8],[31,2],[36,3],[41,3],[43,6],[39,7],[30,9],[40,10],[42,12],[28,13],[37,14],[27,16],[31,18],[39,17],[42,17],[26,20],[34,21],[39,20],[31,5]];
+const BENCHES=[{x:21*T+8,y:5*T+10},{x:26*T+8,y:8*T+10},{x:488,y:186},{x:600,y:186},{x:552,y:266}];
 const LANTERN={x:24*T+8,y:5*T+12};
+const LANTS=[LANTERN,{x:488,y:140},{x:616,y:236}];
 const tbx=t=>t[0]*T+8,tby=t=>t[1]*T+14;
-const PETALS=Array.from({length:46},()=>({x:rnd(18*T,30*T),y:rnd(2*T,12*T),sp:rnd(8,18),ph:rnd(6),w:rnd(4,10)}));
+const PETALS=Array.from({length:110},()=>({x:rnd(18*T,44*T),y:rnd(2*T,22*T),sp:rnd(8,18),ph:rnd(6),w:rnd(4,10)}));
 function parkSolid(x,y,r){
  for(const t of TREES)if(Math.hypot(x-tbx(t),y-tby(t))<r+5)return true;
  for(const b of BENCHES)if(Math.abs(x-b.x)<r+10&&Math.abs(y-b.y)<r+3)return true;
- return Math.hypot(x-LANTERN.x,y-LANTERN.y)<r+4;
+ if(Math.hypot(x-FT.x,y-FT.y)<r+6)return true;
+ for(const L of LANTS)if(Math.hypot(x-L.x,y-L.y)<r+4)return true;
+ return false;
 }
 function parkTile(tx,ty,x,y){
  c.fillStyle=(tx+ty)&1?'#24606a':'#215660';c.fillRect(x,y,T,T);
@@ -971,11 +977,11 @@ function parkActors(act){
  BENCHES.forEach(b=>act.push({y:b.y,f:()=>{
   c.fillStyle='rgba(0,0,0,.25)';c.fillRect(b.x-11,b.y+4,22,3);c.fillStyle='#8a78d0';c.fillRect(b.x-10,b.y-8,20,4);
   c.fillStyle='#c9b6ff';c.fillRect(b.x-10,b.y-4,20,5);c.fillStyle='#5a4a8a';c.fillRect(b.x-9,b.y+1,2,5);c.fillRect(b.x+7,b.y+1,2,5)}}));
- act.push({y:LANTERN.y,f:()=>{
-  const L=LANTERN,p=.5+Math.sin(time*3)*.5;
+ LANTS.forEach(L=>act.push({y:L.y,f:()=>{
+  const p=.5+Math.sin(time*3)*.5;
   disc(L.x,L.y-10,15,`rgba(255,242,168,${.08+p*.07})`);
   c.fillStyle='#b8a6ff';c.fillRect(L.x-5,L.y-2,10,4);c.fillStyle='#c9b6ff';c.fillRect(L.x-2,L.y-10,4,9);
-  c.fillRect(L.x-4,L.y-17,8,8);c.fillStyle='#fff2a8';c.fillRect(L.x-2,L.y-15,4,4);c.fillStyle='#ffb8d9';c.fillRect(L.x-6,L.y-20,12,3)}});
+  c.fillRect(L.x-4,L.y-17,8,8);c.fillStyle='#fff2a8';c.fillRect(L.x-2,L.y-15,4,4);c.fillStyle='#ffb8d9';c.fillRect(L.x-6,L.y-20,12,3)}}));
 }
 function parkCanopies(){
  c.globalAlpha=.88;
@@ -987,7 +993,7 @@ function parkCanopies(){
  });
  c.globalAlpha=1;
  PETALS.forEach(p=>{
-  const yy=2*T+((p.y-2*T+time*p.sp)%(11*T)),xx=p.x+Math.sin(time*1.3+p.ph)*p.w;
+  const yy=2*T+((p.y-2*T+time*p.sp)%(21*T)),xx=p.x+Math.sin(time*1.3+p.ph)*p.w;
   c.fillStyle=((time*2+p.ph)|0)%2?'#ffb8d9':'#ffd6e8';c.fillRect(Math.round(xx),Math.round(yy),2,1);
  });
 }
@@ -1951,6 +1957,58 @@ function updDance(dt){
  else if(P.dh){P.dh=0;P.hy=0}
 }
 
+
+/* ---------- park fountain + water bubble ---------- */
+const FT={x:536,y:176,was:false};
+const inFountain=(x,y)=>{const dx=(x-FT.x)/27,dy=(y-FT.y-2)/19;return dx*dx+dy*dy<1};
+function fEll(x,y,rx,ry,col){c.fillStyle=col;for(let dy=-ry;dy<=ry;dy++){const w=Math.floor(rx*Math.sqrt(1-(dy*dy)/(ry*ry)));c.fillRect(x-w,y+dy,w*2,1)}}
+function drawBubble(x,y,n){
+ const p=Math.sin(time*3)*.5+.5;
+ c.save();
+ c.fillStyle=`rgba(120,220,255,${.16+.05*p})`;c.beginPath();c.arc(Math.round(x),Math.round(y),12,0,PI2);c.fill();
+ c.strokeStyle=`rgba(190,245,255,${.6+.2*p})`;c.lineWidth=1;c.stroke();
+ c.fillStyle='rgba(255,255,255,.85)';c.fillRect(Math.round(x)-7,Math.round(y)-7,3,2);c.fillRect(Math.round(x)-8,Math.round(y)-5,1,2);
+ for(let i=0;i<n;i++){c.fillStyle='#bff4ff';c.fillRect(Math.round(x)-5+i*4,Math.round(y)-17,3,3);c.fillStyle='#fff';c.fillRect(Math.round(x)-5+i*4,Math.round(y)-17,1,1)}
+ c.restore();
+}
+function fountainBG(){
+ const x=FT.x,y=FT.y;
+ if(camX+W<x-50||camX>x+50||camY+H<y-40||camY>y+40)return;
+ fEll(x,y+3,36,23,'rgba(0,0,0,.3)');
+ fEll(x,y,34,22,'#5a4a98');fEll(x,y-1,33,21,'#c9b6ff');fEll(x,y,29,18,'#8a78d0');
+ fEll(x,y+1,27,16,'#1f7fc8');fEll(x,y+2,24,13,'#2aa4e8');
+ c.fillStyle='#e8dcff';for(let a=0;a<PI2;a+=.3)c.fillRect(Math.round(x+Math.cos(a)*31),Math.round(y-1+Math.sin(a)*19.5),2,1);
+ c.fillStyle='rgba(220,250,255,.55)';
+ for(let k=0;k<4;k++){const r=((time*7+k*6.5)%26)/26,rx=3+r*23,ry=rx*.58;c.globalAlpha=1-r;for(let a=0;a<PI2;a+=.2)c.fillRect(Math.round(x+Math.cos(a)*rx),Math.round(y+2+Math.sin(a)*ry),1,1)}
+ c.globalAlpha=1;
+ c.fillStyle='rgba(255,255,255,.35)';c.fillRect(x-18,y-6,6,1);c.fillRect(x+9,y+7,7,1);
+}
+function drawFountainCentre(){
+ const x=FT.x,y=FT.y;
+ fEll(x,y+4,10,5,'#8a78d0');fEll(x,y+2,9,4,'#c9b6ff');
+ c.fillStyle='#b8a6ff';c.fillRect(x-3,y-14,6,16);c.fillStyle='#e8dcff';c.fillRect(x-3,y-14,2,16);
+ fEll(x,y-14,10,4,'#c9b6ff');fEll(x,y-14,8,3,'#2aa4e8');
+ c.fillStyle='#b8a6ff';c.fillRect(x-1,y-24,3,10);fEll(x,y-25,4,2,'#e8dcff');
+ c.fillStyle='#bff4ff';
+ for(let i=0;i<8;i++){const t=(time*.9+i/8)%1,a=i*Math.PI/4+time*.2,d=17*t,hgt=22*t-28*t*t;c.globalAlpha=1-t*.5;c.fillRect(Math.round(x+Math.cos(a)*d),Math.round(y-14-hgt+Math.sin(a)*d*.4),2,2)}
+ for(let i=0;i<5;i++){const t=(time*1.4+i/5)%1;c.globalAlpha=1-t*.6;c.fillRect(Math.round(x-1+Math.sin(i*2.1)*2),Math.round(y-27-(14*t-12*t*t)*2),2,2)}
+ c.globalAlpha=1;
+}
+function fountainActors(act){
+ if(camX+W>FT.x-60&&camX<FT.x+60)act.push({y:FT.y+5,f:drawFountainCentre});
+ if(inFountain(P.x,P.y+7))act.push({y:P.y+1,f:()=>{c.fillStyle='rgba(220,250,255,.6)';const r=((time*5)%1);for(let a=0;a<PI2;a+=.35)c.fillRect(Math.round(P.x+Math.cos(a)*(6+r*6)),Math.round(P.y+7+Math.sin(a)*(2.5+r*2.5)),1,1)}});
+ if(meta.bub)act.push({y:P.y+.5,f:()=>drawBubble(P.x,P.y-2,3)});
+}
+function updFountain(dt){
+ if(dlg||TS.seat>=0)return;
+ const inn=inFountain(P.x,P.y+7);
+ if(inn&&!FT.was){
+  if(!meta.bub){meta.bub=true;save();toast('WATER BUBBLE! It absorbs 3 hits in your next dungeon run.',3200);sfx(500,.4,'sine',.06,700);setTimeout(()=>sfx(900,.3,'sine',.05,400),160);burst(P.x,P.y-4,22,['#8fe8ff','#fff','#3df2ff'],90)}
+  else toast('Your water bubble is already charged.',1600);
+ }
+ FT.was=inn;
+}
+
 /* ---------- loop ---------- */
 function updParts(dt){parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.94;p.vy*=.94;p.life-=dt});parts=parts.filter(p=>p.life>0)}
 function update(dt){
@@ -1980,10 +2038,10 @@ function updateHud(){
  if(!started){$('hud').innerHTML='';return}
  let h;
  if(mode==='mini')h='';
- else if(mode==='hub'||mode==='arc')h=`<div></div><div class="stats"><div>SHARDS <b>${meta.shards}</b></div><div>FISH <i>${meta.fish.length}</i></div><div>O2 <i>${meta.buff?meta.buff.toUpperCase():'-'}</i></div></div>`;
+ else if(mode==='hub'||mode==='arc')h=`<div></div><div class="stats"><div>SHARDS <b>${meta.shards}</b></div><div>FISH <i>${meta.fish.length}</i></div><div>O2 <i>${meta.buff?meta.buff.toUpperCase():'-'}</i></div><div>BUBBLE <i>${meta.bub?'x3':'-'}</i></div></div>`;
  else{
   let hearts='';for(let i=0;i<Math.ceil(R.max/2);i++)hearts+=`<div class="h ${R.hp>=2*i+2?'':R.hp===2*i+1?'half':'e'}"></div>`;
-  h=`<div class="hp">${hearts}</div><div class="stats"><div>ROOM <b>${R.room}</b></div><div>SHARDS <b>${R.sh}</b></div><div>FISH <i>${meta.fish.length}</i> [Q]</div></div>`;
+  h=`<div class="hp">${hearts}</div><div class="stats">${R.bub>0?`<div>BUBBLE <b>${R.bub}</b></div>`:''}<div>ROOM <b>${R.room}</b></div><div>SHARDS <b>${R.sh}</b></div><div>FISH <i>${meta.fish.length}</i> [Q]</div></div>`;
  }
  if(h!==lastHud){$('hud').innerHTML=h;lastHud=h}
 }
