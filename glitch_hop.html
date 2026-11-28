@@ -125,7 +125,7 @@ body {
   </div>
 
   <div class="foot">
-    <span>SWIPE OR TAP THE SCREEN ON TOUCH</span>
+    <span>TOUCH: SWIPE OR TAP<br>GAMEPAD: D-PAD OR STICK, A TO START</span>
     <button class="mini" id="mute" type="button">SOUND: ON</button>
   </div>
 </main>
@@ -468,7 +468,7 @@ body {
     b.dead = true; b.deadT = 0; b.why = why; b.parts = [];
     const pc = ['#f6f1ff', '#ff8fb8', '#36e6ff', '#ff3d8b'];
     for (let i = 0; i < 18; i++) b.parts.push({ a: rnd(0, 6.283), s: rnd(14, 48), c: pc[i % 4] });
-    state.lives--; hud(); fx.burst = 1; sfx.die();
+    state.lives--; hud(); fx.burst = 1; sfx.die(); rumble();
   }
   function levelUp() {
     state.score += 200;
@@ -735,6 +735,63 @@ body {
   }
   el.mute.addEventListener('click', toggleMute);
 
+  /* ---------- gamepad ---------- */
+  const padHeld = { u: undefined, d: undefined, l: undefined, r: undefined, action: false };
+  const PAD_DIRS = ['u', 'd', 'l', 'r'];
+  function padDirs(p) {
+    const b = p.buttons || [];
+    const on = (i) => !!(b[i] && b[i].pressed);
+    const d = { u: on(12), d: on(13), l: on(14), r: on(15) };
+    const ax = (p.axes && p.axes[0]) || 0, ay = (p.axes && p.axes[1]) || 0;
+    if (Math.abs(ax) > 0.5 || Math.abs(ay) > 0.5) {
+      if (Math.abs(ax) > Math.abs(ay)) { if (ax > 0) d.r = true; else d.l = true; }
+      else if (ay > 0) d.d = true; else d.u = true;
+    }
+    return d;
+  }
+  function padFire(k) {
+    ensureAudio();
+    if (state.mode === 'play') hop(k); else startGame();
+  }
+  function pollPad(dt) {
+    let pads = [];
+    try { pads = navigator.getGamepads ? Array.from(navigator.getGamepads()) : []; } catch (e) { return; }
+    const held = { u: false, d: false, l: false, r: false };
+    let action = false;
+    pads.forEach((p) => {
+      if (!p || !p.connected) return;
+      const d = padDirs(p);
+      PAD_DIRS.forEach((k) => { if (d[k]) held[k] = true; });
+      const b = p.buttons || [];
+      if ((b[0] && b[0].pressed) || (b[9] && b[9].pressed)) action = true;
+    });
+    if (action && !padHeld.action && state.mode !== 'play') padFire('u');
+    padHeld.action = action;
+    PAD_DIRS.forEach((k) => {
+      if (!held[k]) { padHeld[k] = undefined; return; }
+      if (padHeld[k] === undefined) {
+        const buffered = state.mode === 'play' && bun && bun.cool > 0;
+        padHeld[k] = buffered ? 0.22 : 0;
+        padFire(k);
+      } else {
+        padHeld[k] += dt;
+        if (padHeld[k] > 0.22 && state.mode === 'play') padFire(k);
+      }
+    });
+  }
+  function rumble() {
+    try {
+      Array.from(navigator.getGamepads()).forEach((p) => {
+        if (p && p.vibrationActuator && p.vibrationActuator.playEffect) {
+          p.vibrationActuator.playEffect('dual-rumble', { duration: 220, strongMagnitude: 0.8, weakMagnitude: 0.6 });
+        }
+      });
+    } catch (e) { /* rumble is optional */ }
+  }
+  try {
+    window.addEventListener('gamepadconnected', () => toast('CONTROLLER', 'CONNECTED'));
+  } catch (e) { /* gamepad events are optional */ }
+
   /* ---------- boot ---------- */
   buildLanes(); respawn(); hud();
   try { el.startBtn.focus({ preventScroll: true }); } catch (e) { /* focus is optional */ }
@@ -742,7 +799,7 @@ body {
   function frame(ts) {
     const dt = Math.min(0.05, (ts - last) / 1000 || 0);
     last = ts;
-    update(dt); renderWorld(); present();
+    pollPad(dt); update(dt); renderWorld(); present();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
