@@ -529,13 +529,41 @@ function drawGirl(g, idx, x, y, s, mood = 'idle', t = 0, opts = {}) {
 
   // ---- arms ----
   const sleeve = { hazel: '#6a2fb0', vesper: '#2b1038', wisp: '#eefbff', patch: ch.skin, fenna: '#58607e' }[id];
+  // raised-arm sleeves: [width at shoulder, width at wrist, cuff colour]
+  const flare = { hazel: [6, 11, '#f3e8ff'], vesper: [6, 10.5, '#fff3f6'], wisp: [6, 12, '#79bfe0'], fenna: [8, 10, '#2d3352'] }[id];
   for (const k of [-1, 1]) {
     const wave = Math.sin(t * 3 + k * 1.5) * 3;
-    const hx = armsUp ? k * 68 : k * 47, hy = armsUp ? -158 + wave : -38 + wave;
-    const pts = armsUp ? [[k * 22, -62], [k * 56, -78], [hx, hy]] : [[k * 22, -62], [hx, hy]];
-    line(g, pts, ink, 17); line(g, pts, sleeve, 11.5);
-    ell(g, hx, hy, id === 'fenna' ? 12 : 8.5, id === 'fenna' ? 12 : 8.5, id === 'fenna' ? '#8a5230' : ch.skin); g.stroke();
-    if (id === 'fenna') { ell(g, hx, hy + 2, 5, 4, '#ffb7b0'); for (let i = -1; i <= 1; i++) ell(g, hx + i * 5, hy - 6, 2, 2, '#ffb7b0'); }
+    const hx = armsUp ? k * 66 : k * 47, hy = (armsUp ? -80 : -38) + wave;
+    const hand = () => {
+      const paw = id === 'fenna';
+      ell(g, hx, hy, paw ? 12 : 8.5, paw ? 12 : 8.5, paw ? '#8a5230' : ch.skin); g.stroke();
+      if (!paw) return;
+      // pads sit toward the fingertips, which point outward when raised
+      g.save(); g.translate(hx, hy); if (armsUp) g.rotate(k * 1.2);
+      ell(g, 0, 2, 5, 4, '#ffb7b0'); for (let i = -1; i <= 1; i++) ell(g, i * 5, -6, 2, 2, '#ffb7b0');
+      g.restore();
+    };
+    if (!armsUp) {
+      const pts = [[k * 22, -62], [hx, hy]];
+      line(g, pts, ink, 17); line(g, pts, sleeve, 11.5); hand();
+      continue;
+    }
+    // a short, straight cheer that stays beside the head
+    const sx = k * 21, sy = -61;
+    const len = Math.hypot(hx - sx, hy - sy), ux = (hx - sx) / len, uy = (hy - sy) / len;
+    const at = (d, side) => [sx + ux * d - uy * side, sy + uy * d + ux * side];
+    if (flare) {
+      const [near, far, cuff] = flare, end = len - (id === 'fenna' ? 9 : 6);
+      hand();
+      poly(g, [at(0, -near), at(end, -far), at(end, far), at(0, near)], sleeve, true);
+      line(g, [at(end - 3, 2.5 - far), at(end - 3, far - 2.5)], cuff, id === 'fenna' ? 4 : 3);
+    } else {
+      // Patch: bare stitched arm with a little puffed sleeve
+      line(g, [at(0, 0), at(len - 4, 0)], ink, 17); line(g, [at(0, 0), at(len - 4, 0)], sleeve, 11.5); hand();
+      line(g, [at(len - 16, -5), at(len - 16, 5)], '#35603a', 2);
+      for (const side of [-3, 3]) line(g, [at(len - 19, side), at(len - 13, side)], '#35603a', 1.5);
+      poly(g, [at(0, -6), at(11, -11), at(21, -8), at(21, 8), at(11, 11), at(0, 6)], '#ffd9ea', true);
+    }
   }
 
   // ---- ears behind head ----

@@ -34,6 +34,10 @@ body {
 h1 { margin: 0; font: 400 16px/1.2 var(--font-display); letter-spacing: 0.08em; color: var(--carrot); text-wrap: balance; }
 .best { font: 400 9px/1.4 var(--font-display); color: var(--dim); letter-spacing: 0.06em; }
 .best b { color: var(--fg); font-weight: 400; }
+.top-r { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+.mute { font: 400 9px/1 var(--font-display); letter-spacing: 0.06em; color: var(--fg); background: var(--panel); border: 2px solid var(--line); padding: 8px 10px; cursor: pointer; touch-action: manipulation; }
+.mute[aria-pressed="false"] { color: var(--dim); }
+.mute:active { background: var(--line); }
 
 .hud { background: var(--panel); border: 2px solid var(--line); padding: 10px 12px; display: grid; gap: 12px; }
 .hud-row { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: flex-end; }
@@ -55,10 +59,21 @@ h1 { margin: 0; font: 400 16px/1.2 var(--font-display); letter-spacing: 0.08em; 
 .stage { position: relative; border: 2px solid var(--line); background: #000; }
 .stage:focus-visible, button:focus-visible { outline: 2px solid var(--storm); outline-offset: 2px; }
 canvas { display: block; width: 100%; height: auto; aspect-ratio: 192 / 136; image-rendering: pixelated; touch-action: none; }
-.veil { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 12px; padding: clamp(14px, 4vw, 32px); background: rgba(4, 7, 9, 0.86); overflow: auto; }
+.veil { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; gap: 12px; padding: clamp(14px, 4vw, 32px); background: rgba(4, 7, 9, 0.86); overflow-y: auto; overscroll-behavior: contain; }
+.veil > * { flex: none; }
+.veil > :first-child { margin-top: auto; }
+.veil > :last-child { margin-bottom: auto; }
+.veil .btn { position: sticky; bottom: 0; }
 .veil h2 { margin: 0; font: 400 clamp(12px, 3.2vw, 16px)/1.35 var(--font-display); color: var(--carrot); text-wrap: balance; }
 .veil p { margin: 0; max-width: 46ch; font-size: clamp(17px, 3.6vw, 21px); color: var(--fg); }
 .veil p.dim { color: var(--dim); }
+@media (max-width: 520px) {
+  .veil { gap: 8px; padding: 12px 14px; }
+  .veil p { font-size: 16px; line-height: 1.15; }
+  .veil .stats { gap: 4px; font-size: 18px; }
+  .stage:has(.veil:not([hidden])) { min-height: 340px; }
+}
+@media (hover: none) { .veil p.dim { display: none; } }
 .veil .stats { display: grid; gap: 6px; font-size: clamp(18px, 3.8vw, 22px); }
 .veil .stats b { font-weight: 400; color: var(--carrot); font-variant-numeric: tabular-nums; }
 .newbest { font: 400 10px/1.3 var(--font-display); color: var(--moss); }
@@ -90,7 +105,10 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 192 / 136; ima
 <div class="game">
   <div class="top">
     <h1>STORMWARREN</h1>
-    <div class="best">BEST RUN <b id="bestVal">0</b> CARROTS</div>
+    <div class="top-r">
+      <div class="best">BEST RUN <b id="bestVal">0</b> CARROTS</div>
+      <button class="mute" id="muteBtn" type="button" aria-pressed="true">SOUND ON</button>
+    </div>
   </div>
 
   <section class="hud" aria-label="Status">
@@ -139,7 +157,7 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 192 / 136; ima
       <button class="pad right" type="button" id="bRight" aria-label="Hop right">&#8594;</button>
     </div>
     <button class="wait" type="button" id="bWait" aria-label="Wait one turn">WAIT<br>1 TURN</button>
-    <p class="legend"><b>Arrows</b> or <b>WASD</b> to hop, <b>Space</b> to wait. On a phone, swipe the forest. With a controller, use the <b>D-pad</b> or <b>left stick</b> to hop and <b>A</b> to wait. Blue outlines mark caves once the sky turns. <span id="padNote"></span></p>
+    <p class="legend"><b>Arrows</b> or <b>WASD</b> to hop, <b>Space</b> to wait. On a phone, swipe the forest. With a controller, use the <b>D-pad</b> or <b>left stick</b> to hop and <b>A</b> to wait. Blue outlines mark caves once the sky turns. <b>M</b> mutes the sound. <span id="padNote"></span></p>
   </div>
 </div>
 
@@ -158,6 +176,220 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 192 / 136; ima
   function smooth(a, b, v) { var t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
   function hh(x, y, s) { var n = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return n - Math.floor(n); }
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  /* ---------- audio (all synthesized, no files) ---------- */
+  var Snd = (function () {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    var ac = null, master, musicBus, sfxBus, padLP, weatherLP, rainG, dly, noiseBuf;
+    var muted = false, mood = 'title', cave = false, timer = null, nextT = 0, step = 0, hopN = 0;
+    var CHORDS = [{ r: 45, q: [0, 3, 7] }, { r: 41, q: [0, 4, 7] }, { r: 38, q: [0, 3, 7] }, { r: 40, q: [0, 4, 7] }];
+    var CFG = {
+      title: { pad: 0.075, pluck: 0.28, thump: 0, rain: 0.02 },
+      calm: { pad: 0.075, pluck: 0.3, thump: 0, rain: 0 },
+      warn: { pad: 0.07, pluck: 0.14, thump: 4, rain: 0.04 },
+      storm: { pad: 0.065, pluck: 0, thump: 2, rain: 0.12 },
+      dead: { pad: 0.06, pluck: 0, thump: 0, rain: 0.05 }
+    };
+    var btn = document.getElementById('muteBtn');
+    try { muted = localStorage.getItem('stormwarren-muted') === '1'; } catch (e) {}
+    function paint() {
+      if (!btn) return;
+      btn.textContent = muted ? 'SOUND OFF' : 'SOUND ON';
+      btn.setAttribute('aria-pressed', muted ? 'false' : 'true');
+    }
+    function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+    function live() { return !!ac && !muted && ac.state === 'running'; }
+
+    function tone(dest, f, t, dur, type, vol, f2, atk) {
+      var o = ac.createOscillator(), g = ac.createGain(), a = atk || 0.005;
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + a);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + 0.05);
+    }
+    function noise(dest, t, dur, vol, type, f, f2, q, atk) {
+      var s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+      s.buffer = noiseBuf; s.loop = true;
+      fl.type = type; fl.frequency.setValueAtTime(f, t);
+      if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      fl.Q.value = q || 0.7;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + (atk || Math.min(0.01, dur / 4)));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(fl); fl.connect(g); g.connect(dest);
+      s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+    }
+
+    function applyWeather() {
+      if (!ac) return;
+      var t = ac.currentTime;
+      rainG.gain.setTargetAtTime(CFG[mood].rain * (cave ? 0.7 : 1), t, 0.8);
+      weatherLP.frequency.setTargetAtTime(cave ? 450 : 12000, t, 0.15);
+    }
+
+    function ensure() {
+      if (ac) return true;
+      if (!AC) return false;
+      try { ac = new AC(); } catch (e) { ac = null; return false; }
+      var comp = ac.createDynamicsCompressor();
+      master = ac.createGain(); master.gain.value = muted ? 0 : 0.8;
+      master.connect(comp); comp.connect(ac.destination);
+      musicBus = ac.createGain(); musicBus.gain.value = 0.55; musicBus.connect(master);
+      sfxBus = ac.createGain(); sfxBus.gain.value = 0.8; sfxBus.connect(master);
+      padLP = ac.createBiquadFilter(); padLP.type = 'lowpass'; padLP.frequency.value = 1300; padLP.connect(musicBus);
+      dly = ac.createDelay(1.5); dly.delayTime.value = 0.75;
+      var fb = ac.createGain(); fb.gain.value = 0.38; dly.connect(fb); fb.connect(dly);
+      var wet = ac.createGain(); wet.gain.value = 0.5; dly.connect(wet); wet.connect(musicBus);
+      weatherLP = ac.createBiquadFilter(); weatherLP.type = 'lowpass'; weatherLP.frequency.value = 12000; weatherLP.connect(master);
+      var len = ac.sampleRate * 2, nb = ac.createBuffer(1, len, ac.sampleRate), d = nb.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      noiseBuf = nb;
+      var rs = ac.createBufferSource(); rs.buffer = nb; rs.loop = true;
+      var hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
+      rainG = ac.createGain(); rainG.gain.value = 0;
+      rs.connect(hp); hp.connect(rainG); rainG.connect(weatherLP); rs.start();
+      applyWeather();
+      nextT = ac.currentTime + 0.1; step = 0;
+      timer = setInterval(tick, 100);
+      return true;
+    }
+
+    /* ----- music: slow minor pads, music-box plucks, a heartbeat when the sky turns ----- */
+    function pad(t, chord) {
+      var c = CHORDS[chord], v = CFG[mood].pad;
+      if (!v) return;
+      var notes = [c.r + 12, c.r + 12 + c.q[1], c.r + 12 + c.q[2]];
+      if (mood === 'storm') notes[2] = c.r + 12 + 6;
+      if (mood === 'warn') notes.push(c.r + 13);
+      for (var i = 0; i < notes.length; i++) tone(padLP, mtof(notes[i]), t, 4.6, 'triangle', v * 1.6 / notes.length * 2, 0, 1.4);
+      tone(musicBus, mtof(c.r), t, 4.6, 'sine', v * 1.1, 0, 1.2);
+    }
+    function pluck(t, chord, vol) {
+      var c = CHORDS[chord], m = c.r + (Math.random() < 0.5 ? 24 : 36) + c.q[rnd(3)], f = mtof(m);
+      var g = ac.createGain(); g.gain.value = 1; g.connect(musicBus); g.connect(dly);
+      tone(g, f, t, 1.8, 'sine', vol, 0, 0.004);
+      tone(g, f * 2, t, 0.5, 'sine', vol * 0.35, 0, 0.002);
+    }
+    function thump(t, vol) { tone(musicBus, 95, t, 0.22, 'sine', vol, 40, 0.005); }
+    function tick() {
+      if (!ac) return;
+      if (!live()) { nextT = ac.currentTime + 0.1; return; }
+      var cfg = CFG[mood], cv = cave && mood === 'storm';
+      while (nextT < ac.currentTime + 0.35) {
+        var chord = Math.floor(step / 8) % 4;
+        if (step % 8 === 0) pad(nextT, chord);
+        var pp = cv ? 0.22 : cfg.pluck;
+        if (pp && Math.random() < pp) pluck(nextT, chord, cv ? 0.06 : 0.08);
+        if (cfg.thump && step % cfg.thump === 0) thump(nextT, (mood === 'storm' ? 0.3 : 0.2) * (cv ? 0.4 : 1));
+        step++; nextT += 0.5;
+      }
+    }
+
+    /* ----- sound effects ----- */
+    var sfx = {
+      hop: function (t) {
+        var f = 300 + (hopN++ % 2) * 50;
+        tone(sfxBus, f, t, 0.09, 'triangle', 0.12, f * 1.6);
+        noise(sfxBus, t, 0.04, 0.04, 'bandpass', 1500, 0, 1);
+      },
+      bump: function (t) {
+        tone(sfxBus, 110, t, 0.12, 'sine', 0.16, 70);
+        noise(sfxBus, t, 0.08, 0.08, 'lowpass', 300, 0, 0.7);
+      },
+      carrot: function (t) {
+        noise(sfxBus, t, 0.05, 0.18, 'bandpass', 2500, 0, 1);
+        noise(sfxBus, t + 0.05, 0.05, 0.16, 'bandpass', 2200, 0, 1);
+        tone(sfxBus, 660, t + 0.02, 0.07, 'square', 0.07);
+        tone(sfxBus, 880, t + 0.09, 0.12, 'square', 0.07);
+      },
+      heal: function (t) {
+        var n = [523, 659, 784, 1046];
+        for (var i = 0; i < n.length; i++) tone(sfxBus, n[i], t + i * 0.08, 0.25, 'sine', 0.11);
+      },
+      hurt: function (t) {
+        tone(sfxBus, 260, t, 0.3, 'sawtooth', 0.14, 60);
+        noise(sfxBus, t, 0.25, 0.2, 'bandpass', 900, 300, 0.8);
+      },
+      die: function (t) {
+        tone(sfxBus, 330, t, 1.3, 'sawtooth', 0.12, 35);
+        tone(sfxBus, 165, t, 1.3, 'triangle', 0.14, 30);
+        noise(sfxBus, t, 0.6, 0.15, 'lowpass', 1200, 100, 0.7);
+      },
+      level: function (t) {
+        var n = [392, 494, 587, 784, 988];
+        for (var i = 0; i < n.length; i++) tone(sfxBus, n[i], t + i * 0.1, 0.35, 'triangle', 0.12);
+        tone(sfxBus, 1568, t + 0.5, 0.6, 'sine', 0.05);
+      },
+      warn: function (t) {
+        tone(sfxBus, 98, t, 2.2, 'sawtooth', 0.07, 92, 0.6);
+        tone(sfxBus, 139, t, 2.2, 'sine', 0.09, 131, 0.7);
+        noise(sfxBus, t, 1.8, 0.06, 'lowpass', 300, 120, 0.7, 0.7);
+      },
+      clear: function (t) {
+        tone(sfxBus, 880, t, 1.4, 'sine', 0.07);
+        tone(sfxBus, 1175, t + 0.18, 1.6, 'sine', 0.06);
+      },
+      cave: function (t) {
+        noise(sfxBus, t, 0.3, 0.1, 'bandpass', 500, 200, 0.8);
+        tone(sfxBus, 196, t, 0.25, 'sine', 0.08, 147);
+      },
+      thunder: function (t) {
+        noise(weatherLP, t, 0.2, 0.35, 'highpass', 1800, 300, 0.7);
+        noise(weatherLP, t + 0.08, 2.6, 0.55, 'lowpass', 220, 50, 0.7, 0.15);
+        tone(weatherLP, 55, t + 0.1, 1.8, 'sine', 0.35, 30, 0.1);
+      },
+      begin: function (t) {
+        var n = [220, 330, 440];
+        for (var i = 0; i < n.length; i++) tone(sfxBus, n[i], t + i * 0.12, 0.5, 'triangle', 0.1);
+      }
+    };
+    function play(name) { if (live()) sfx[name](ac.currentTime + 0.005); }
+
+    var api = {
+      unlock: function () {
+        if (!ensure()) return;
+        if (ac.state === 'suspended') {
+          try { var p = ac.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+        }
+      },
+      toggle: function () {
+        muted = !muted;
+        try { localStorage.setItem('stormwarren-muted', muted ? '1' : '0'); } catch (e) {}
+        paint();
+        if (!muted) api.unlock();
+        if (ac) master.gain.setTargetAtTime(muted ? 0 : 0.8, ac.currentTime, 0.05);
+      },
+      mood: function (m, inCave) {
+        if (!ac || (m === mood && inCave === cave)) return;
+        var changed = m !== mood;
+        mood = m; cave = inCave; applyWeather();
+        if (changed && live() && (m === 'warn' || m === 'storm')) pad(ac.currentTime + 0.05, Math.floor(step / 8) % 4);
+      },
+      start: function () {
+        api.unlock();
+        if (!ac) return;
+        if (ac.state === 'running') play('begin');
+        else { try { ac.resume().then(function () { play('begin'); }, function () {}); } catch (e) {} }
+      }
+    };
+    Object.keys(sfx).forEach(function (k) { if (k !== 'begin') api[k] = function () { play(k); }; });
+
+    paint();
+    if (btn) btn.addEventListener('click', function () { api.toggle(); btn.blur(); });
+    ['pointerdown', 'keydown', 'touchend'].forEach(function (n) {
+      window.addEventListener(n, function () { if (!ac || ac.state === 'suspended') api.unlock(); }, { passive: true });
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (!ac) return;
+      try {
+        if (document.hidden) ac.suspend();
+        else if (!muted) ac.resume();
+      } catch (e) {}
+    });
+    return api;
+  })();
 
   /* ---------- pixel sprites ---------- */
   var PAL = {
@@ -408,7 +640,7 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 192 / 136; ima
   function spawnBolt() {
     var x = 8 + rnd(VW - 16), y = 0, pts = [], end = 50 + rnd(VH - 60);
     while (y < end) { pts.push({ x: x, y: y }); x += rnd(5) - 2; y += 3; }
-    bolt = pts; flash = 1;
+    bolt = pts; flash = 1; Snd.thunder();
   }
   function tickStorm() {
     storm.t--;
@@ -416,6 +648,7 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 192 / 136; ima
     if (storm.phase === 'calm') {
       storm.phase = 'warn'; storm.t = WARN;
       setMsg('The sky goes black. A storm is coming. Find a cave.', 'warn', true);
+      Snd.warn();
     } else if (storm.phase === 'warn') {
       storm.phase = 'storm'; storm.t = storm.len;
       setMsg('The storm breaks. Get under cover.', 'storm', true);
@@ -423,6 +656,7 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 192 / 136; ima
     } else {
       storm.phase = 'calm'; storm.t = calmLen();
       setMsg('The storm passes. The forest drips in the dark.', 'good', true);
+      Snd.clear();
     }
   }
   function bump(dx, dy) { vx += dx * 0.25; vy += dy * 0.25; }
@@ -431,26 +665,28 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 192 / 136; ima
     if (state !== 'play') return;
     if (dx || dy) {
       var nx = player.x + dx, ny = player.y + dy;
-      if (nx < 0 || ny < 0 || nx >= W || ny >= H || tiles[ny][nx] === 1) { bump(dx, dy); return; }
-      player.x = nx; player.y = ny; moveT = performance.now();
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H || tiles[ny][nx] === 1) { bump(dx, dy); Snd.bump(); return; }
+      player.x = nx; player.y = ny; moveT = performance.now(); Snd.hop();
     }
     var key = player.x + ',' + player.y;
     if (carrots[key]) {
       delete carrots[key]; carrotsLeft--; total++; sinceHeal++;
+      Snd.carrot();
       floaters.push({ x: player.x * TS, y: player.y * TS - 2, text: '+1', col: '#ff8a2a', life: 700 });
       if (carrotsLeft > 0) setMsg('Crunch. ' + carrotsLeft + ' carrot' + (carrotsLeft === 1 ? '' : 's') + ' left.', 'good');
       if (sinceHeal >= 3) {
         sinceHeal = 0;
-        if (hp < MAXHP) { hp++; setMsg('Crunch. Three carrots mend a heart.', 'good', true); }
+        if (hp < MAXHP) { hp++; Snd.heal(); setMsg('Crunch. Three carrots mend a heart.', 'good', true); }
       }
     }
     tickStorm();
     var inCave = caveAt(player.x, player.y);
     if (storm.phase === 'storm' && !inCave) {
-      hp--; hurtT = 300; shake = 8; rumble(250, 0.8);
+      hp--; hurtT = 300; shake = 8; rumble(250, 0.8); Snd.hurt();
       floaters.push({ x: player.x * TS, y: player.y * TS - 2, text: '-1', col: '#ff5a5f', life: 700 });
       setMsg('Rain lashes you. You are out in the open.', 'bad', true);
     } else if (inCave && !wasInCave) {
+      Snd.cave();
       setMsg(storm.phase === 'storm' ? 'Safe in the cave. Press Space to wait it out.' : 'A dry cave. Space waits a turn.', storm.phase === 'storm' ? 'storm' : '');
     } else if (inCave && storm.phase === 'storm') {
       setMsg('Sheltered. The storm cannot reach you here.', 'storm');
@@ -462,12 +698,14 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 192 / 136; ima
       if (hp < MAXHP) hp++;
       genLevel();
       setMsg('Forest ' + level + '. The trees have rearranged themselves.', 'good', true);
+      Snd.level();
     }
     updateHud(); flushMsg();
   }
 
   function die() {
     state = 'dead'; hp = 0; deathT = performance.now(); rumble(500, 1);
+    Snd.die();
     var fresh = total > best;
     if (fresh) { best = total; saveBest(best); }
     el.deadCarrots.textContent = String(total);
@@ -486,6 +724,7 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 192 / 136; ima
     genLevel();
     state = 'play';
     el.veilTitle.hidden = true; el.veilDead.hidden = true;
+    Snd.start();
     heartsShown = -1;
     msgText = null;
     el.msg.textContent = 'Hop to find carrots. Watch the sky.'; el.msg.setAttribute('data-tone', '');
@@ -501,6 +740,7 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 192 / 136; ima
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     var isBtn = e.target && e.target.tagName === 'BUTTON';
+    if (k === 'm') { Snd.toggle(); return; }
     if (state !== 'play') {
       if ((k === 'Enter' || k === ' ') && !isBtn) { e.preventDefault(); start(); }
       return;
@@ -556,6 +796,8 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 192 / 136; ima
     function down(i) { return !!(b[i] && b[i].pressed); }
     function edge(i) { var now = down(i), was = !!padHeld[i]; padHeld[i] = now; return now && !was; }
     var a = edge(0), x = edge(2), st = edge(9), bb = edge(1);
+    if (a || x || st || bb) Snd.unlock();
+    if (edge(8)) Snd.toggle();
     if (state !== 'play') {
       if ((a || st || x || bb) && performance.now() - deathT > 800) start();
       padKey = '';
@@ -599,6 +841,7 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 192 / 136; ima
     var ph = shownPhase(), i;
     var ease = Math.min(1, dt * 0.02);
     pollPad(ts);
+    Snd.mood(state === 'play' ? storm.phase : (state === 'dead' ? 'dead' : 'title'), state === 'play' && caveAt(player.x, player.y));
     vx += (player.x - vx) * ease; vy += (player.y - vy) * ease;
     if (Math.abs(player.x - vx) < 0.01) vx = player.x;
     if (Math.abs(player.y - vy) < 0.01) vy = player.y;
