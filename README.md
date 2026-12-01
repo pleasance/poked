@@ -4,7 +4,7 @@ the games are sometimes flawed, but often fun & cute! these are my favorites out
 
 - **Plonkton** (plonkton.html): interactive music game
 
-- **Hex Drop** (hex.html): puzzle game
+- **Moodstar Mira** (moodstar_mira.html): platformer with mood abilities
 
 - **Glitch Kart GP** (kart.html): kart racer
 
@@ -12,16 +12,16 @@ the games are sometimes flawed, but often fun & cute! these are my favorites out
 
 - **Tiny Taxi Town** (taxi.html): taxi sim
 
+- **Hex Drop** (hex.html): puzzle game
+
 - **Overdue Invasion** (overdue.html): alien crashed in a video store
 
 - **Bunny Dash** (dash.html): collect carrots
 
 - **Saucer Hullabaloo** (saucer.html): cartoon shmup
 
-- **Static Skies** (static.html): mini roguelike dungeon crawler
-
 - **Glitchfall** (glitchfall.html): glitchy puzzle game
 
-- **Dinah in Wonderland** (dinah.html): like q*bert
-
 - **Glitch Hop** (glitch_hop.html): glitchy frogger-like game
+
+- **Static Skies** (static.html): mini roguelike dungeon crawler
