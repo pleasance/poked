@@ -31,6 +31,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:cros
 .bar b{position:absolute;left:6px;top:-3px;font-size:17px;text-shadow:0 1px 2px #000;font-weight:400}
 .bar.st{height:8px;margin-top:5px;width:200px}.bar.st i{background:var(--amber)}
 #tl{position:absolute;left:18px;top:16px;width:260px}
+#tl .bar.nd{height:13px;margin-top:5px;width:200px}#tl .bar.nd b{top:-3px;font-size:14px;letter-spacing:1px}.bar.food i{background:#b5742a}.bar.water i{background:#3a86c8}.bar.nd.low{animation:lowp .6s infinite alternate}@keyframes lowp{to{border-color:#d8432f}}
 #tl .hp{width:260px;height:22px}#tl .hp b{top:-1px;font-size:19px}
 #tc{position:absolute;left:50%;top:10px;transform:translateX(-50%);text-align:center;text-shadow:0 2px 4px #000}
 #clock{font-size:26px;letter-spacing:1px}
@@ -40,7 +41,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:cros
 #bl{position:absolute;left:18px;bottom:16px;background:var(--panel);border:2px solid var(--line);padding:10px 14px;min-width:220px}
 #wep{font-size:13px;color:var(--amber);margin-bottom:6px}
 #ammo{font-size:26px}
-#items{font-size:19px;color:var(--dim);margin-top:4px;line-height:1.15}
+#items{white-space:pre-line;font-size:19px;color:var(--dim);margin-top:4px;line-height:1.15}
 #items b{color:var(--ink);font-weight:400}
 #mm{position:absolute;right:16px;bottom:16px;width:170px;height:170px;border:2px solid var(--line);background:#0b0e0b;image-rendering:pixelated}
 #cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;opacity:.75;box-shadow:0 0 0 2px rgba(0,0,0,.5)}
@@ -62,7 +63,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:cros
 #vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(160,0,0,.85) 120%);opacity:0;transition:opacity .25s}
 </style>
 <div id="hud" hidden>
-  <div id="tl"><div class="bar hp"><i id="hpf"></i><b id="hpt">100</b></div><div class="bar st"><i id="stf"></i></div></div>
+  <div id="tl"><div class="bar hp"><i id="hpf"></i><b id="hpt">100</b></div><div class="bar st"><i id="stf"></i></div><div class="bar nd food"><i id="foodf"></i><b>FOOD</b></div><div class="bar nd water"><i id="waterf"></i><b>WATER</b></div></div>
   <div id="tc"><div id="clock" class="px">5:00</div><div id="phase">WAVE 0/6</div></div>
   <div id="tr"><div>KILLS <b id="kills">0</b></div><div>ZOMBIES <b id="alive">0</b></div></div>
   <div id="toasts"></div>
@@ -96,23 +97,25 @@ h2{font-family:'Press Start 2P',monospace;font-size:clamp(20px,4vw,34px);margin-
 </style>
 <div id="menu" class="ov"><div class="card">
   <h1>DEAD HOURS</h1>
-  <div class="sub">Hold out for 5 minutes. Loot, barricade, drive. Reach the chopper before it leaves. You start with a baseball bat.</div>
+  <div class="sub">Hold out for 10 minutes. Loot, barricade, drive. Reach the chopper before it leaves. You start with a baseball bat.</div>
   <div class="cols">
     <div class="col"><h3>KEYBOARD + MOUSE</h3>
       <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp;<kbd>Shift</kbd> sprint<br>
       Mouse look &nbsp;<kbd>LMB</kbd>/<kbd>Space</kbd> attack &nbsp;<kbd>RMB</kbd> aim<br>
       <kbd>E</kbd> use / search / enter car (hold to search)<br>
       <kbd>F</kbd> board up door &nbsp;<kbd>H</kbd> bandage<br>
+      <kbd>X</kbd> eat &nbsp;<kbd>C</kbd> drink &nbsp;(food and water run out - loot them!)<br>
       <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> / <kbd>Q</kbd> / wheel weapons<br>
-      Car: <kbd>W</kbd><kbd>S</kbd> gas/brake <kbd>A</kbd><kbd>D</kbd> steer <kbd>Space</kbd> handbrake<br>
+      Car (find its key first): <kbd>W</kbd><kbd>S</kbd> gas/brake <kbd>A</kbd><kbd>D</kbd> steer <kbd>Space</kbd> handbrake<br>
       <kbd>P</kbd> pause &nbsp;<kbd>M</kbd> mute &nbsp;Arrow keys also turn the camera</div>
     <div class="col"><h3>CONTROLLER</h3>
       Left stick move &nbsp;Right stick camera &nbsp;<kbd>L3</kbd> sprint<br>
       <kbd>RT</kbd> attack &nbsp;<kbd>LT</kbd> aim<br>
       <kbd>A</kbd> use / search / enter car (hold to search)<br>
       <kbd>X</kbd> board up door &nbsp;<kbd>Y</kbd> bandage<br>
+      <kbd>D-Pad L</kbd> eat &nbsp;<kbd>D-Pad R</kbd> drink<br>
       <kbd>LB</kbd>/<kbd>RB</kbd> switch weapon<br>
-      Car: <kbd>RT</kbd> gas <kbd>LT</kbd> brake/reverse, stick steers, <kbd>B</kbd> handbrake<br>
+      Car (key needed): <kbd>RT</kbd> gas <kbd>LT</kbd> brake/reverse, stick steers, <kbd>B</kbd> handbrake<br>
       <kbd>Start</kbd> pause</div>
   </div>
   <button class="btn" id="startBtn">START</button>
@@ -256,17 +259,23 @@ function distRect(x,z,c){const dx=x-clamp(x,c.x0,c.x1),dz=z-clamp(z,c.z0,c.z1);r
 
 /* ============ WORLD ============ */
 const WT=0.6,WH=3.4,DW=2.7,DH=2.5;
-const BOUND=56.5;
+const BOUND=66.5;
 const BDEFS=[
  {name:'HOUSE',x:-22,z:-20,w:14,d:10,door:'S',wall:0x8d7f69,roof:0x4a2a26,loot:'house',cont:[{fx:.12,fz:.3,t:'shelf',ax:'z'},{fx:.88,fz:.3,t:'cabinet',ax:'z'},{fx:.5,fz:.1,t:'counter',ax:'x'}],furn:[{t:'table',fx:.34,fz:.62,ax:'x'},{t:'bed',fx:.84,fz:.74,ax:'x'},{t:'lamp',fx:.05,fz:.92}],zs:2},
  {name:'ARMORY',x:24,z:-22,w:12,d:10,door:'S',wall:0x56604f,roof:0x252a22,loot:'armory',sign:1,cont:[{fx:.1,fz:.35,t:'rack',ax:'z'},{fx:.9,fz:.35,t:'rack',ax:'z'},{fx:.5,fz:.1,t:'counter',ax:'x'}],furn:[],zs:1},
  {name:'HOUSE',x:-24,z:22,w:12,d:12,door:'N',wall:0x74848f,roof:0x2f3846,loot:'house',cont:[{fx:.9,fz:.7,t:'cabinet',ax:'z'},{fx:.12,fz:.72,t:'shelf',ax:'z'},{fx:.5,fz:.9,t:'crate',ax:'x'}],furn:[{t:'table',fx:.34,fz:.36,ax:'x'},{t:'bed',fx:.82,fz:.3,ax:'x'},{t:'lamp',fx:.06,fz:.1}],zs:1},
- {name:'MARKET',x:22,z:24,w:16,d:12,door:'N',wall:0xa39a72,roof:0x6b2d20,loot:'market',sign:1,cont:[{fx:.2,fz:.55,t:'shelf',ax:'z'},{fx:.5,fz:.55,t:'shelf',ax:'z'},{fx:.8,fz:.55,t:'shelf',ax:'z'},{fx:.93,fz:.9,t:'fridge',ax:'x'},{fx:.12,fz:.9,t:'counter',ax:'x'}],furn:[],zs:3},
+ {name:'MARKET',x:22,z:24,w:16,d:12,door:'N',wall:0xa39a72,roof:0x6b2d20,loot:'market',sign:1,cont:[{fx:.2,fz:.55,t:'shelf',ax:'z'},{fx:.5,fz:.55,t:'shelf',ax:'z'},{fx:.8,fz:.55,t:'shelf',ax:'z'},{fx:.93,fz:.9,t:'fridge',ax:'x'},{fx:.12,fz:.9,t:'counter',ax:'x'},{fx:.93,fz:.3,t:'vending',ax:'z'}],furn:[],zs:3},
  {name:'CLINIC',x:-10,z:-11,w:6,d:6,door:'E',wall:0xb9beb8,roof:0x2a5f52,loot:'clinic',sign:1,cont:[{fx:.13,fz:.25,t:'cabinet',ax:'z'},{fx:.13,fz:.75,t:'locker',ax:'z'}],furn:[{t:'bed',fx:.5,fz:.85,ax:'x'}],zs:0},
- {name:'GARAGE',x:12,z:-12,w:6,d:6,door:'W',wall:0x6a6d73,roof:0x2f3237,loot:'garage',sign:1,cont:[{fx:.87,fz:.25,t:'crate',ax:'z'},{fx:.87,fz:.75,t:'rack',ax:'z'}],furn:[{t:'bench',fx:.5,fz:.88,ax:'x'}],zs:0},
- {name:'DINER',x:12,z:12,w:6,d:6,door:'W',wall:0x95584b,roof:0x4f2623,loot:'market',sign:1,cont:[{fx:.86,fz:.5,t:'counter',ax:'z'},{fx:.5,fz:.1,t:'fridge',ax:'x'}],furn:[{t:'stool',fx:.66,fz:.3},{t:'stool',fx:.66,fz:.5},{t:'stool',fx:.66,fz:.7}],zs:0},
- {name:'SHED',x:-10,z:14,w:6,d:6,door:'E',wall:0x6b5339,roof:0x3a2c1c,loot:'house',cont:[{fx:.13,fz:.25,t:'crate',ax:'z'},{fx:.13,fz:.75,t:'crate',ax:'z'}],furn:[],zs:0}];
-const CTYPES={shelf:{w:1.8,h:1.9,d:.6,c:0x4a3524},cabinet:{w:1.2,h:1.5,d:.7,c:0x6a523a},counter:{w:2.6,h:1.1,d:.9,c:0x7a7260},crate:{w:1.1,h:1.1,d:1.1,c:0x7a5c32},fridge:{w:.9,h:1.9,d:.9,c:0xb4b8ba},locker:{w:.8,h:1.9,d:.7,c:0x3e566e},rack:{w:2.2,h:1.6,d:.55,c:0x2c2f2c}};
+ {name:'GARAGE',x:12,z:-12,w:6,d:6,door:'W',wall:0x6a6d73,roof:0x2f3237,loot:'garage',sign:1,cont:[{fx:.87,fz:.25,t:'crate',ax:'z'},{fx:.87,fz:.75,t:'rack',ax:'z'},{fx:.5,fz:.12,t:'vending',ax:'x'}],furn:[{t:'bench',fx:.5,fz:.88,ax:'x'}],zs:0},
+ {name:'DINER',x:12,z:12,w:6,d:6,door:'W',wall:0x95584b,roof:0x4f2623,loot:'market',sign:1,cont:[{fx:.86,fz:.5,t:'counter',ax:'z'},{fx:.5,fz:.1,t:'fridge',ax:'x'},{fx:.14,fz:.14,t:'vending',ax:'z'}],furn:[{t:'stool',fx:.66,fz:.3},{t:'stool',fx:.66,fz:.5},{t:'stool',fx:.66,fz:.7}],zs:0},
+ {name:'SHED',x:-10,z:14,w:6,d:6,door:'E',wall:0x6b5339,roof:0x3a2c1c,loot:'house',cont:[{fx:.13,fz:.25,t:'crate',ax:'z'},{fx:.13,fz:.75,t:'crate',ax:'z'}],furn:[],zs:0},
+ {name:'PHARMACY',x:-44,z:24,w:6,d:6,door:'E',pathLen:6,wall:0xb4bdb6,roof:0x2a5f52,loot:'clinic',sign:1,cont:[{fx:.13,fz:.25,t:'cabinet',ax:'z'},{fx:.13,fz:.75,t:'locker',ax:'z'},{fx:.5,fz:.1,t:'counter',ax:'x'}],furn:[],zs:1},
+ {name:'CHURCH',x:-40,z:-42,w:12,d:10,door:'S',pathLen:8,wall:0x8a8a84,roof:0x26262c,loot:'house',cont:[{fx:.1,fz:.35,t:'shelf',ax:'z'},{fx:.9,fz:.35,t:'cabinet',ax:'z'},{fx:.5,fz:.1,t:'counter',ax:'x'},{fx:.12,fz:.85,t:'crate',ax:'x'}],furn:[{t:'bench',fx:.3,fz:.55,ax:'x'},{t:'bench',fx:.7,fz:.55,ax:'x'}],zs:2},
+ {name:'BAR',x:44,z:-10,w:8,d:8,door:'W',pathLen:6,wall:0x5a4a3c,roof:0x2a1e16,loot:'market',sign:1,cont:[{fx:.86,fz:.3,t:'counter',ax:'z'},{fx:.88,fz:.85,t:'fridge',ax:'x'},{fx:.5,fz:.1,t:'shelf',ax:'x'},{fx:.12,fz:.88,t:'vending',ax:'z'}],furn:[{t:'stool',fx:.66,fz:.2},{t:'stool',fx:.66,fz:.38},{t:'stool',fx:.66,fz:.56}],zs:1},
+ {name:'DEPOT',x:46,z:44,w:14,d:10,door:'W',pathLen:7,wall:0x6a6860,roof:0x34332f,loot:'garage',sign:1,cont:[{fx:.88,fz:.2,t:'crate',ax:'z'},{fx:.88,fz:.5,t:'crate',ax:'z'},{fx:.88,fz:.8,t:'rack',ax:'z'},{fx:.45,fz:.1,t:'crate',ax:'x'},{fx:.5,fz:.9,t:'shelf',ax:'x'},{fx:.15,fz:.12,t:'vending',ax:'z'}],furn:[{t:'bench',fx:.45,fz:.6,ax:'x'}],zs:2},
+ {name:'MOTEL',x:-48,z:46,w:12,d:8,door:'S',pathLen:8,wall:0x7a6a8a,roof:0x3a2e4a,loot:'house',sign:1,cont:[{fx:.1,fz:.3,t:'cabinet',ax:'z'},{fx:.9,fz:.3,t:'cabinet',ax:'z'},{fx:.5,fz:.1,t:'fridge',ax:'x'},{fx:.08,fz:.8,t:'vending',ax:'z'}],furn:[{t:'bed',fx:.28,fz:.4,ax:'x'},{t:'bed',fx:.72,fz:.4,ax:'x'}],zs:2},
+ {name:'GAS',x:12,z:-46,w:8,d:6,door:'W',wall:0x7a8a9a,roof:0x2e3a46,loot:'garage',sign:1,cont:[{fx:.87,fz:.25,t:'crate',ax:'z'},{fx:.87,fz:.75,t:'rack',ax:'z'},{fx:.5,fz:.12,t:'vending',ax:'x'}],furn:[{t:'bench',fx:.45,fz:.88,ax:'x'}],zs:1}];
+const CTYPES={shelf:{w:1.8,h:1.9,d:.6,c:0x4a3524},cabinet:{w:1.2,h:1.5,d:.7,c:0x6a523a},counter:{w:2.6,h:1.1,d:.9,c:0x7a7260},crate:{w:1.1,h:1.1,d:1.1,c:0x7a5c32},fridge:{w:.9,h:1.9,d:.9,c:0xb4b8ba},locker:{w:.8,h:1.9,d:.7,c:0x3e566e},rack:{w:2.2,h:1.6,d:.55,c:0x2c2f2c},vending:{w:.9,h:1.9,d:.85,c:0x8a2a22}};
 const FTYPES={table:{w:1.6,d:.9,h:.85,c:0x5a4228},bed:{w:2.0,d:1.1,h:.65,c:0x3a2a20},stool:{w:.45,d:.45,h:.7,c:0x3a3a3a},bench:{w:2.4,d:.8,h:.95,c:0x55585a},lamp:{w:.3,d:.3,h:1.5,c:0x222222}};
 const BUILDINGS=[],CONT=[],PATHS=[],LSRC=[];
 const GM=new MB(),WM=new MB(),GL=new MB();
@@ -285,6 +294,9 @@ function contDetail(t,cx,cz,w,dd,h,ax,rcx,rcz,base){
   else if(t==='crate'){face(L,.08,.3,0,0x4a3820,.05);face(L,.08,.75,0,0x4a3820,.05);face(.08,h,0,-L*.4,0x4a3820,.05);face(.08,h,0,L*.4,0x4a3820,.05);}
   else if(t==='fridge'){face(L*.98,.03,h*.62,0,0x707070,0,.03);face(.05,.45,h*.72,-L*.35,0x444444,0,.07);face(.22,.22,1.0,L*.12,0x5a0c0c,.2,.03);}
   else if(t==='locker'){for(let k=0;k<3;k++)face(L*.5,.04,h*.86-k*.08,0,0x121a24,0,.03);face(.07,.1,1.0,L*.3,0xcccc66,0,.06);}
+  else if(t==='vending'){GL.box(fx+nx*.02,.45,fz+nz*.02,nx?.05:L*.72,1.15,nz?.05:L*.72,0x62c4e4,.05);
+    for(let r=0;r<3;r++)for(let c2=0;c2<3;c2++){const o=-.22+c2*.22;GL.box(fx+nx*.04+al[0]*o,.62+r*.3,fz+nz*.04+al[1]*o,nx?.05:.14,.17,nz?.05:.14,[0xd8a030,0xc03030,0x40a040,0xe0e0e0][(r+c2)%4],.1);}
+    face(L*.4,.16,.12,0,0x111111,0,.06);}
   else if(t==='rack'){for(let k=0;k<4;k++){const hh=.9+srand()*.35;face(.07,hh,.45,-L/2+.3+k*.52,0x0e0e0e,0,.1);face(.09,.32,.3,-L/2+.3+k*.52,0x5a3a20,.05,.12);}}
 }
 function addFurn(b,f){
@@ -379,7 +391,7 @@ function makeBuilding(o){
     contDetail(c.t,cx,cz,w,dd,T.h,c.ax,o.x,o.z,T.c);
     addCollider(cx-w/2,cz-dd/2,cx+w/2,cz+dd/2,T.h);
     const mk=new THREE.Mesh(boxGeo(.26,.26,.26,0),new THREE.MeshBasicMaterial({color:0xe8c050}));mk.position.set(cx,T.h+.55,cz);scene.add(mk);
-    const k={x0:cx-w/2,x1:cx+w/2,z0:cz-dd/2,z1:cz+dd/2,x:cx,z:cz,h:T.h,b,done:false,prog:0,mk,idx:b.conts.length};
+    const k={x0:cx-w/2,x1:cx+w/2,z0:cz-dd/2,z1:cz+dd/2,x:cx,z:cz,h:T.h,b,vend:c.t==='vending',done:false,prog:0,mk,idx:b.conts.length};
     b.conts.push(k);CONT.push(k);
   }
   for(const f of (o.furn||[]))addFurn(b,f);
@@ -387,16 +399,18 @@ function makeBuilding(o){
   BUILDINGS.push(b);return b;
 }
 function doorPath(b){const d=b.door,w=1.3,ox=d.out.x,oz=d.out.z;let r;
+  if(b.pathLen){if(d.nz!==0){const e=oz+d.nz*b.pathLen;return {x0:ox-w,x1:ox+w,z0:Math.min(oz,e),z1:Math.max(oz,e)};}else{const e=ox+d.nx*b.pathLen;return {x0:Math.min(ox,e),x1:Math.max(ox,e),z0:oz-w,z1:oz+w};}}
   if(d.nz!==0){const zEdge=d.nz>0?4:-4;r={x0:ox-w,x1:ox+w,z0:Math.min(oz,zEdge),z1:Math.max(oz,zEdge)};}
   else{const xEdge=d.nx>0?4:-4;r={x0:Math.min(ox,xEdge),x1:Math.max(ox,xEdge),z0:oz-w,z1:oz+w};}
   return r;}
 function inFoot(x,z,m){for(const b of BUILDINGS){if(x>b.x0-m&&x<b.x1+m&&z>b.z0-m&&z<b.z1+m)return true;}return false;}
 function buildingAt(x,z){for(const b of BUILDINGS){const i=b.inner;if(x>i.x0&&x<i.x1&&z>i.z0&&z<i.z1)return b;}return null;}
 
-const CARSPAWN=[[-14,-2.2,Math.PI/2,0x8a2a22],[14,2.2,-Math.PI/2,0x2a4a6a],[-2.2,-26,0,0x9a8030],[2.2,31,Math.PI,0x8a8a86],[-38,-1,1.3,0x2a5a3a],[38,3,-.2,0x5a2a6a]];
+const CARSPAWN=[[-14,-2.2,Math.PI/2,0x8a2a22],[14,2.2,-Math.PI/2,0x2a4a6a],[-2.2,-26,0,0x9a8030],[2.2,31,Math.PI,0x8a8a86],[-38,-1,1.3,0x2a5a3a],[38,3,-.2,0x5a2a6a],[2.2,-46,0,0x6a4a2a],[-2.2,48,Math.PI,0x3a3a40]];
+const CARNAMES=['RED','BLUE','YELLOW','GREY','GREEN','PURPLE','BROWN','BLACK'];
 const START={x:-7,z:6};
 function freeSpot(margin,tries=40){
-  for(let i=0;i<tries;i++){const x=sr(-52,52),z=sr(-52,52);
+  for(let i=0;i<tries;i++){const x=sr(-62,62),z=sr(-62,62);
     if(Math.abs(x)<8||Math.abs(z)<8)continue;if(inFoot(x,z,margin))continue;
     let bad=false;for(const r of PATHS){if(r&&x>r.x0-2&&x<r.x1+2&&z>r.z0-2&&z<r.z1+2){bad=true;break;}}if(bad)continue;
     for(const c of CARSPAWN){if(Math.hypot(c[0]-x,c[1]-z)<5){bad=true;break;}}if(bad)continue;
@@ -406,7 +420,7 @@ function freeSpot(margin,tries=40){
 
 function buildWorld(){
   BDEFS.forEach(makeBuilding);
-  const T=2,R=62;
+  const T=2,R=72;
   const GRASS=[0x3a4630,0x46522f,0x2f3a27,0x555838,0x2b3523];
   for(let x=-R;x<R;x+=T)for(let z=-R;z<R;z+=T){
     const cx=x+1,cz=z+1;let col,j=.1,raise=0;
@@ -424,26 +438,26 @@ function buildWorld(){
     if(raise)GM.box(cx,0,cz,T,raise,T,col,j);else GM.top(x,z,x+T,z+T,0,col,j);
   }
   // road markings (faded)
-  for(let i=-60;i<60;i+=4){if(Math.abs(i+1)>7){GM.box(i+1,0,0,2,.03,.25,0x7a6c2c,.1);GM.box(0,0,i+1,.25,.03,2,0x7a6c2c,.1);}}
+  for(let i=-70;i<70;i+=4){if(Math.abs(i+1)>7){GM.box(i+1,0,0,2,.03,.25,0x7a6c2c,.1);GM.box(0,0,i+1,.25,.03,2,0x7a6c2c,.1);}}
   for(let k=-3;k<=3;k++)for(const s of [-1,1]){GM.box(s*7.5,0,k*1.1,1.6,.03,.55,0x8a8a84,.15);GM.box(k*1.1,0,s*7.5,.55,.03,1.6,0x8a8a84,.15);}
   GM.box(-1.8,0,0,.7,.04,4.4,0xb8b8b0,.05);GM.box(1.8,0,0,.7,.04,4.4,0xb8b8b0,.05);GM.box(0,0,0,3.6,.04,.7,0xb8b8b0,.05);
   for(let a=0;a<24;a++){const t=a/24*TAU;GM.box(Math.cos(t)*5.2,0,Math.sin(t)*5.2,.7,.04,.7,0x9a7a1a,.1);}
   // cracks, oil, manholes, blood, puddles, litter on roads
-  for(let i=0;i<150;i++){const onX=srand()<.5;const x=onX?sr(-60,60):sr(-3.8,3.8),z=onX?sr(-3.8,3.8):sr(-60,60);if(Math.abs(x)<6&&Math.abs(z)<6)continue;
+  for(let i=0;i<150;i++){const onX=srand()<.5;const x=onX?sr(-70,70):sr(-3.8,3.8),z=onX?sr(-3.8,3.8):sr(-70,70);if(Math.abs(x)<6&&Math.abs(z)<6)continue;
     const l=sr(.6,2.4);if(srand()<.5)GM.box(x,0,z,l,.025,.07,0x121316,0);else GM.box(x,0,z,.07,.025,l,0x121316,0);}
-  for(let i=0;i<30;i++){const onX=srand()<.5;const x=onX?sr(-58,58):sr(-3.5,3.5),z=onX?sr(-3.5,3.5):sr(-58,58);if(Math.abs(x)<6&&Math.abs(z)<6)continue;
+  for(let i=0;i<30;i++){const onX=srand()<.5;const x=onX?sr(-68,68):sr(-3.5,3.5),z=onX?sr(-3.5,3.5):sr(-68,68);if(Math.abs(x)<6&&Math.abs(z)<6)continue;
     GM.box(x,0,z,sr(.8,2.2),.03,sr(.8,2),0x16171b,.1);}
-  for(let i=0;i<7;i++){const onX=srand()<.5;const x=onX?sr(-50,50):sr(-2,2),z=onX?sr(-2,2):sr(-50,50);if(Math.abs(x)<7&&Math.abs(z)<7)continue;GM.box(x,0,z,1.1,.035,1.1,0x34363b,.05);GM.box(x,0,z,.8,.04,.8,0x2a2c30,.05);}
-  for(let i=0;i<26;i++){const onX=srand()<.5;const x=onX?sr(-55,55):sr(-3.6,3.6),z=onX?sr(-3.6,3.6):sr(-55,55);
+  for(let i=0;i<7;i++){const onX=srand()<.5;const x=onX?sr(-60,60):sr(-2,2),z=onX?sr(-2,2):sr(-60,60);if(Math.abs(x)<7&&Math.abs(z)<7)continue;GM.box(x,0,z,1.1,.035,1.1,0x34363b,.05);GM.box(x,0,z,.8,.04,.8,0x2a2c30,.05);}
+  for(let i=0;i<26;i++){const onX=srand()<.5;const x=onX?sr(-65,65):sr(-3.6,3.6),z=onX?sr(-3.6,3.6):sr(-65,65);
     GM.box(x,0,z,sr(.4,1.8),.035,sr(.4,1.5),0x4a0a0a,.25);if(srand()<.5)GM.box(x+sr(-.5,.5),0,z+sr(-.5,.5),sr(.2,.5),.036,sr(.2,.5),0x350606,.25);}
   for(let i=0;i<20;i++){const p=freeSpot(1.5);if(p)GM.box(p.x,0,p.z,sr(1,2.6),.03,sr(1,2.2),0x151d24,.12);}
-  for(let i=0;i<60;i++){const onX=srand()<.5;const x=onX?sr(-55,55):sr(-3.8,3.8),z=onX?sr(-3.8,3.8):sr(-55,55);
+  for(let i=0;i<60;i++){const onX=srand()<.5;const x=onX?sr(-65,65):sr(-3.8,3.8),z=onX?sr(-3.8,3.8):sr(-65,65);
     GM.box(x,0,z,sr(.15,.4),sr(.04,.25),sr(.15,.4),[0x6a6a60,0x3a4a5a,0x7a6a3a,0x5a3a3a,0x8a8a84][Math.floor(srand()*5)],.2);}
   // blood trails at doors
   for(const b of BUILDINGS){const d=b.door;for(let i=0;i<7;i++){const t=i*.7+srand();
     GM.box(d.out.x+d.nx*t*1.1+sr(-.6,.6),0,d.out.z+d.nz*t*1.1+sr(-.6,.6),sr(.3,1.0),.032,sr(.3,.9),0x4a0a0a,.25);}}
   // weeds, rocks, bones
-  for(let i=0;i<1100;i++){const x=sr(-58,58),z=sr(-58,58);if(Math.abs(x)<5||Math.abs(z)<5||inFoot(x,z,.5))continue;
+  for(let i=0;i<1100;i++){const x=sr(-68,68),z=sr(-68,68);if(Math.abs(x)<5||Math.abs(z)<5||inFoot(x,z,.5))continue;
     GM.box(x,0,z,.1,sr(.2,.55),.1,[0x4a5a34,0x5a5a38,0x3a4a2a,0x6a5a3a][Math.floor(srand()*4)],.12);
     if(srand()<.04)GM.box(x+.3,0,z,.12,.28,.12,[0xa8a070,0x8a5a6a,0xb8b8a8][Math.floor(srand()*3)],.05);}
   for(let i=0;i<46;i++){const p=freeSpot(1.5);if(!p)continue;const s=sr(.4,1.1);GM.box(p.x,0,p.z,s,s*.7,s*.9,0x56585a,.12);if(srand()<.6)GM.box(p.x+s*.6,0,p.z+.2,s*.6,s*.45,s*.5,0x44464a,.12);}
@@ -464,13 +478,13 @@ function buildWorld(){
     WM.box(x,h,z,.3,.9,.3,c,.1);addCollider(x-.35,z-.35,x+.35,z+.35,h);
   }
   const anyTree=(x,z)=>{const r=srand();if(r<.45)deadTree(x,z);else tree(x,z,r<.8);};
-  for(let i=-58;i<=58;i+=2.6){for(const s of [-1,1]){
-    anyTree(s*sr(57,60),i+sr(-.6,.6));anyTree(i+sr(-.6,.6),s*sr(57,60));
-    if(srand()<.65){anyTree(s*sr(54.5,56.5),i+sr(-1,1));anyTree(i+sr(-1,1),s*sr(54.5,56.5));}}}
+  for(let i=-68;i<=68;i+=2.6){for(const s of [-1,1]){
+    anyTree(s*sr(67,70),i+sr(-.6,.6));anyTree(i+sr(-.6,.6),s*sr(67,70));
+    if(srand()<.65){anyTree(s*sr(64.5,66.5),i+sr(-1,1));anyTree(i+sr(-1,1),s*sr(64.5,66.5));}}}
   for(let i=0;i<46;i++){const p=freeSpot(3.5);if(p)anyTree(p.x,p.z);}
   // props
   function propBox(x,z,w,d,h,col){WM.box(x,0,z,w,h,d,col,.1);addCollider(x-w/2,z-d/2,x+w/2,z+d/2,h);}
-  const barriers=[[-30,3,2.6,.7],[30,-3,2.6,.7],[3,-34,.7,2.6],[-3,36,.7,2.6],[-46,-2,.7,2.6],[46,2,.7,2.6],[-20,-1,.7,2.6],[22,1,.7,2.6]];
+  const barriers=[[-30,3,2.6,.7],[30,-3,2.6,.7],[3,-40,.7,2.6],[-3,42,.7,2.6],[-56,-2,.7,2.6],[56,2,.7,2.6],[-20,-1,.7,2.6],[22,1,.7,2.6]];
   for(const [x,z,w,d] of barriers){propBox(x,z,w,d,.95,0x8a8a82);WM.box(x,.95,z,w,.12,d,0x8a2a1a,.1);for(let k=0;k<3;k++)WM.box(x+(w>d?-.8+k*.8:0),.5,z+(w>d?0:-.8+k*.8),w>d?.3:.72,.2,w>d?.72:.3,0x2a2a2a,.05);}
   for(let i=0;i<16;i++){const p=freeSpot(3);if(!p)continue;const t=srand();
     if(t<.4){propBox(p.x,p.z,1.1,1.1,1.1,0x7a5c32);if(srand()<.5)WM.box(p.x,1.1,p.z,.9,.9,.9,0x88683a,.1);}
@@ -486,7 +500,7 @@ function buildWorld(){
     for(const sx of [-1,1])for(const sz of [-1,1])WM.box(x+(ax==='x'?sz*1.3:sx*.98),0,z+(ax==='x'?sx*.98:sz*1.3),ax==='x'?.62:.3,.3,ax==='x'?.3:.62,0x101010,.02);
     addCollider(x-lw/2,z-ld/2,x+lw/2,z+ld/2,1.4);
   }
-  wreckCar(-27,2.2,'x');wreckCar(27,-2.2,'x');wreckCar(2.2,-12,'z');wreckCar(-2.2,16,'z');wreckCar(-47,1.8,'x');wreckCar(47,-1.8,'x');
+  wreckCar(-27,2.2,'x');wreckCar(27,-2.2,'x');wreckCar(2.2,-12,'z');wreckCar(-2.2,16,'z');wreckCar(-57,1.8,'x');wreckCar(57,-1.8,'x');wreckCar(2.2,-36,'z');wreckCar(-2.2,38,'z');
   // yard fences
   for(const b of BUILDINGS){if(b.loot!=='house'||b.w<10)continue;const d=b.door;
     const along=d.nz!==0?'x':'z';const base=along==='x'?(d.nz>0?b.z1+4:b.z0-4):(d.nx>0?b.x1+4:b.x0-4);
@@ -497,7 +511,7 @@ function buildWorld(){
       if(srand()<.8)WM.box(px+(along==='x'?.75:0),.55,pz+(along==='x'?0:.75),along==='x'?1.4:.07,.1,along==='x'?.07:1.4,0x4a3826,.1);
       addCollider(px-.1,pz-.1,px+.1,pz+.1,hh);}}
   // street lamps + barrel fires
-  const lamps=[[6.5,-6.5],[-6.5,6.5],[6.5,18],[-6.5,-18],[18,-6.5],[-18,6.5],[6.5,-30],[-6.5,32]];
+  const lamps=[[6.5,-6.5],[-6.5,6.5],[6.5,18],[-6.5,-18],[18,-6.5],[-18,6.5],[6.5,-30],[-6.5,32],[6.5,-44],[-6.5,46],[-32,6.5],[34,6.5]];
   lamps.forEach(([x,z],i)=>{WM.box(x,0,z,.18,4.3,.18,0x1c1e22,.04);WM.box(x,4.15,z,.14,.14,.9,0x1c1e22,.04);
     GL.box(x,3.98,z+.35,.5,.14,.45,0xffd69a,.04);addCollider(x-.15,z-.15,x+.15,z+.15,4);
     LSRC.push({x,y:3.8,z:z+.35,col:0xffb468,int:2.8,flick:i%3===1?1:.15,seed:i*1.7,fire:false});});
@@ -505,6 +519,17 @@ function buildWorld(){
     propBox(x,z,.8,.8,1.0,0x5a3220);WM.box(x,1.0,z,.84,.07,.84,0x1a1a1a,.04);
     GL.box(x,1.02,z,.5,.4,.5,0xff8a20,.12);GL.box(x+.05,1.2,z,.26,.4,.26,0xffd060,.1);
     LSRC.push({x,y:1.6,z,col:0xff8236,int:3.2,flick:1,seed:i*2.3+9,fire:true});});
+  function addVending(x,z,nx,nz){
+    WM.box(x,0,z,.95,1.9,.9,0x8a2a22,.06);WM.box(x,1.9,z,1.0,.08,.95,0x3a1210,.04);
+    const fx=x+nx*.47,fz=z+nz*.46;
+    GL.box(fx,.5,fz,nx?.05:.7,1.15,nz?.05:.7,0x62c4e4,.05);
+    for(let r=0;r<3;r++)for(let c=0;c<3;c++){const o=-.22+c*.22;GL.box(fx+(nz?o:0)+nx*.03,.62+r*.3,fz+(nx?o:0)+nz*.03,nx?.05:.15,.18,nz?.05:.15,[0xd8a030,0xc03030,0x40a040,0xe0e0e0][(r+c)%4],.1);}
+    WM.box(fx,.12,fz,nx?.06:.5,.18,nz?.06:.5,0x111111,0);
+    addCollider(x-.48,z-.46,x+.48,z+.46,1.9);
+    const mk=new THREE.Mesh(boxGeo(.26,.26,.26,0),new THREE.MeshBasicMaterial({color:0xe8c050}));mk.position.set(x,2.5,z);scene.add(mk);
+    CONT.push({x0:x-.48,x1:x+.48,z0:z-.46,z1:z+.46,x,z,h:1.9,b:{loot:'vending',name:'VENDING'},vend:true,done:false,prog:0,mk,idx:0});
+  }
+  [[6.9,-22,-1,0],[-6.9,26,1,0],[6.9,38,-1,0],[-6.9,-36,1,0],[14,-6.9,0,1],[-16,6.9,0,-1],[40,6.9,0,-1],[-34,-6.9,0,1],[-52,6.9,0,-1],[52,-6.9,0,1]].forEach(a=>addVending(a[0],a[1],a[2],a[3]));
   const wm=WM.mesh();wm.castShadow=true;wm.receiveShadow=true;scene.add(wm);
   const gmm=GM.mesh();gmm.receiveShadow=true;scene.add(gmm);
   scene.add(GL.basicMesh());
@@ -828,10 +853,10 @@ function engineSet(sp,thr){if(!engine||!AC)return;const t=AC.currentTime,f=34+Ma
 function engineStop(){if(engine&&AC){const e=engine;engine=null;try{e.g.gain.setTargetAtTime(0,AC.currentTime,.08);e.o1.stop(AC.currentTime+.4);e.o2.stop(AC.currentTime+.4);}catch(x){}}}
 
 /* ============ STATE ============ */
-const HELI_ARRIVE=255,HELI_LEAVE=300;
-const WAVES=[{t:5,n:8,run:0,brute:0},{t:48,n:12,run:.12,brute:0},{t:92,n:16,run:.2,brute:0},{t:136,n:20,run:.25,brute:1},{t:182,n:26,run:.3,brute:2},{t:248,n:34,run:.35,brute:3,final:true}];
+const HELI_ARRIVE=555,HELI_LEAVE=600;
+const WAVES=[{t:6,n:8,run:0,brute:0},{t:70,n:11,run:.1,brute:0},{t:140,n:14,run:.15,brute:0},{t:210,n:18,run:.2,brute:1},{t:280,n:22,run:.25,brute:1},{t:350,n:26,run:.3,brute:2},{t:420,n:30,run:.33,brute:2},{t:490,n:36,run:.35,brute:3},{t:552,n:44,run:.4,brute:4,final:true}];
 const G={state:'menu',t:0,kills:0,looted:0,wave:0,spawnQ:[],spawnT:0,alive:0,focus:{x:0,z:0},focusB:null,focusCar:null,shake:0,pad:false,endT:0,reason:'',bashT:0,noiseT:0,heliLanded:false,menuT:0,msgAmmo:0};
-const P={x:START.x,z:START.z,vx:0,vz:0,yaw:0,faceYaw:0,faceT:0,hp:100,stamina:100,exhausted:false,cd:0,atk:0,kick:0,weapon:0,have:[true,true,false],ammo:{pistol:10,shells:0},bandage:1,planks:2,fuel:0,inCar:null,searching:false,building:null,walk:0,dead:false,hurt:0,r:.4,aimT:0,wasMoving:false};
+const P={x:START.x,z:START.z,vx:0,vz:0,yaw:0,faceYaw:0,faceT:0,hp:100,stamina:100,exhausted:false,cd:0,atk:0,kick:0,weapon:0,have:[true,true,false],ammo:{pistol:10,shells:0},bandage:1,planks:2,fuel:0,food:100,water:100,cans:1,bottles:1,keys:[],inCar:null,searching:false,building:null,walk:0,dead:false,hurt:0,r:.4,aimT:0,wasMoving:false};
 const ZS=[],CARS=[];
 const cam={yaw:-Math.PI/2*-1,pitch:.52,d:7.6,manual:0};
 const I={mx:0,my:0,attack:false,aim:false,sprint:false,useHeld:false,usePressed:false,barr:false,heal:false,wsel:-1,wcyc:0,thr:0,steer:0,hand:false,pause:false};
@@ -938,12 +963,12 @@ function exitCar(force){
 }
 
 /* ============ NOISE / ZOMBIE LOGIC ============ */
-function makeNoise(x,z,r){for(const z2 of ZS){if(z2.dead||z2.aware)continue;if(Math.hypot(z2.x-x,z2.z-z)<r)z2.aware=true;}}
+function makeNoise(x,z,r){for(const z2 of ZS){if(z2.dead||z2.aware||z2.calm>0)continue;if(Math.hypot(z2.x-x,z2.z-z)<r)z2.aware=true;}}
 function lerpAngle(a,b,t){return a+angDiff(a,b)*t;}
 function spawnZombie(type,x,z,aware){
   const T=ZT[type],h=makeZombie(type);scene.add(h.root);
   const zb={type,T,h,x,z,vx:0,vz:0,kx:0,kz:0,yaw:rand(0,TAU),hp:T.hp,r:T.r,speed:rand(T.s0,T.s1),aware,cd:rand(.2,1),atk:0,dead:false,deadT:0,phase:rand(0,6),b:null,bt:0,
-    detour:0,detourDir:1,wanderT:rand(0,3),wdx:0,wdz:0,ws:0,hitCd:0,stun:0,groanT:rand(2,8),sx:x,sz:z,st:0,stage:0,bashAnim:0};
+    detour:0,detourDir:1,wanderT:rand(0,3),wdx:0,wdz:0,ws:0,hitCd:0,stun:0,groanT:rand(2,8),sx:x,sz:z,st:0,stage:0,bashAnim:0,calm:0,decided:null};
   ZS.push(zb);return zb;
 }
 function navAround(z,tx,tz){
@@ -999,7 +1024,7 @@ function updateZombie(z,dt){
   z.hitCd-=dt;z.cd-=dt;z.stun-=dt;z.groanT-=dt;z.bt-=dt;
   if(z.bt<=0){z.bt=.25+Math.random()*.15;z.b=buildingAt(z.x,z.z);}
   const f=G.focus,dx=f.x-z.x,dz=f.z-z.z,dist=Math.hypot(dx,dz);
-  if(!z.aware&&!P.dead&&dist<(darkness>.5?11:14))z.aware=true;
+  z.calm-=dt;if(!z.aware&&z.calm<=0&&!P.dead&&dist<(darkness>.5?11:14))z.aware=true;
   let ux=0,uz=0,sp=0,attacking=false;
   if(z.aware&&!P.dead){
     const nt=navTarget(z);let tx=nt.x-z.x,tz=nt.z-z.z;const td=Math.hypot(tx,tz)||1;ux=tx/td;uz=tz/td;
@@ -1007,6 +1032,10 @@ function updateZombie(z,dt){
     sp=z.speed;
     const reach=z.T.reach+(G.focusCar?.8:0);
     const sameRoom=G.focusCar?true:z.b===G.focusB;
+    if(nt.bash&&nt.bash.door.hp>0&&z.decided!==nt.bash.door.ep&&Math.hypot(z.x-nt.bash.door.cx,z.z-nt.bash.door.cz)<4.2){
+      z.decided=nt.bash.door.ep;
+      if(Math.random()<.75){z.aware=false;z.calm=rand(22,38);const a=Math.atan2(nt.bash.door.nx,nt.bash.door.nz)+rand(-1,1);z.wdx=Math.sin(a);z.wdz=Math.cos(a);z.ws=.9;z.wanderT=rand(10,16);z.stage=0;return;}
+    }
     // bash barricade
     if(nt.bash&&Math.hypot(z.x-nt.bash.door.cx,z.z-nt.bash.door.cz)<2.8&&nt.bash.door.hp>0){
       sp=0;attacking=true;z.bashAnim+=dt*6;const d=nt.bash.door;d.hp-=z.T.bash*dt;
@@ -1050,7 +1079,7 @@ function rumble(s,w,ms){try{if(padRef&&padRef.vibrationActuator&&G.pad)padRef.vi
 function damagePlayer(n){if(P.dead||P.inCar)return;P.hp-=n;P.hurt=.4;G.shake=Math.max(G.shake,.3);SFX.hurt();rumble(.8,.6,200);
   burst(P.x,1.2,P.z,6,0x9a1515,3,.12,.5);
   if(P.hp<=0){P.hp=0;P.dead=true;G.endT=1.6;G.reason='dead';SFX.die();}}
-function K(a){const pad=G.pad;const m={use:pad?'A':'E',barr:pad?'X':'F',heal:pad?'Y':'H'};return m[a]||a;}
+function K(a){const pad=G.pad;const m={use:pad?'A':'E',barr:pad?'X':'F',heal:pad?'Y':'H',eat:pad?'D-Pad L':'X',drink:pad?'D-Pad R':'C'};return m[a]||a;}
 function selectWeapon(i){if(i<0||i>2||!P.have[i]||i===P.weapon)return;P.weapon=i;SFX.click();}
 function cycleWeapon(dir){let i=P.weapon;for(let k=0;k<3;k++){i=(i+dir+3)%3;if(P.have[i]){P.weapon=i;SFX.click();return;}}}
 function playerAttack(){
@@ -1091,23 +1120,32 @@ function castRay(ox,oz,dx,dz,len){
 function findInteract(){
   if(P.inCar)return {type:'exit',txt:Math.abs(P.inCar.speed)<7?'['+K('use')+'] Get out':'Slow down to get out'};
   let best=null,bd=1e9;
-  for(const c of CARS){if(c.wrecked)continue;const d=Math.hypot(c.x-P.x,c.z-P.z);if(d<3.1&&d<bd){bd=d;best={type:'car',car:c,txt:'['+K('use')+'] Drive  (fuel '+Math.round(c.fuel)+'%)'};}}
-  for(const k of CONT){if(k.done)continue;const d=distRect(P.x,P.z,k);if(d<1.5&&d-.6<bd){bd=d-.6;best={type:'loot',k,txt:'Hold ['+K('use')+'] Search'};}}
+  for(const c of CARS){if(c.wrecked)continue;const d=Math.hypot(c.x-P.x,c.z-P.z);if(d<3.1&&d<bd){bd=d;best={type:'car',car:c,txt:P.keys.includes(c.id)?('['+K('use')+'] Drive  (fuel '+Math.round(c.fuel)+'%)'):('Locked - need the '+CARNAMES[c.id]+' key')};}}
+  for(const k of CONT){if(k.done)continue;const d=distRect(P.x,P.z,k);if(d<1.5&&d-.6<bd){bd=d-.6;best={type:'loot',k,txt:'Hold ['+K('use')+'] '+(k.vend?'Raid vending machine':'Search')};}}
   const b=P.building,db=G.nearDoor;
   if(db&&(!best||best.type==='car')){const d=db.door;best={type:'door',b:db,txt:d.hp>0?'['+K('use')+'] Remove boards  ['+K('barr')+'] Add board ('+P.planks+' planks)':'['+K('barr')+'] Barricade door ('+P.planks+' planks)'};}
   return best;
 }
 const LOOT={
-  house:[['pistol',25,[7,12]],['bandage',20,[1,1]],['planks',28,[2,3]],['fuel',5,[1,1]],['shells',6,[3,5]],['food',8,[1,1]],['none',12,[0,0]]],
-  armory:[['pistol',38,[10,16]],['shells',38,[5,8]],['bandage',10,[1,1]],['planks',6,[1,2]],['none',8,[0,0]]],
-  market:[['food',24,[1,1]],['bandage',16,[1,2]],['planks',14,[2,3]],['pistol',18,[6,10]],['fuel',12,[1,1]],['shells',6,[3,4]],['none',10,[0,0]]],
-  clinic:[['bandage',58,[1,3]],['food',20,[1,1]],['pistol',10,[6,9]],['none',12,[0,0]]],
-  garage:[['fuel',48,[1,2]],['planks',26,[2,4]],['pistol',14,[6,9]],['none',12,[0,0]]]};
+  house:[['food',22,[1,2]],['water',22,[1,2]],['pistol',14,[7,12]],['bandage',12,[1,1]],['planks',16,[2,3]],['fuel',3,[1,1]],['shells',4,[3,5]],['none',7,[0,0]]],
+  armory:[['pistol',30,[10,16]],['shells',30,[5,8]],['food',10,[1,2]],['water',10,[1,2]],['bandage',8,[1,1]],['planks',6,[1,2]],['none',6,[0,0]]],
+  market:[['food',34,[1,3]],['water',34,[1,3]],['bandage',8,[1,2]],['planks',6,[2,3]],['pistol',8,[6,10]],['fuel',4,[1,1]],['shells',3,[3,4]],['none',3,[0,0]]],
+  clinic:[['bandage',36,[1,3]],['water',24,[1,2]],['food',14,[1,2]],['pistol',8,[6,9]],['none',8,[0,0]]],
+  garage:[['fuel',34,[1,2]],['water',16,[1,2]],['food',14,[1,2]],['planks',20,[2,4]],['pistol',10,[6,9]],['none',6,[0,0]]],
+  vending:[['food',44,[1,2]],['water',50,[1,3]],['none',6,[0,0]]]};
+function eatFood(){if(P.cans<=0){toast('No food - search for some','bad');return;}if(P.food>=95){toast('Not hungry');return;}P.cans--;P.food=Math.min(100,P.food+38);SFX.pickup();toast('Ate canned food','good');}
+function drinkWater(){if(P.bottles<=0){toast('No water - search for some','bad');return;}if(P.water>=95){toast('Not thirsty');return;}P.bottles--;P.water=Math.min(100,P.water+42);SFX.pickup();toast('Drank some water','good');}
+function placeKeys(){
+  for(const k of CONT)delete k.key;
+  const elig=CONT.filter(k=>!k.vend&&k.b.loot!=='armory'),central=elig.filter(k=>['CLINIC','GARAGE','DINER','SHED'].includes(k.b.name)),used=new Set();
+  CARS.forEach((c,i)=>{const pool=(i<2?central:elig).filter(k=>!used.has(k));const k=pool[Math.floor(Math.random()*pool.length)];used.add(k);k.key=i;});
+}
 function giveLoot(k){
   const b=k.b;k.done=true;k.mk.visible=false;G.looted++;SFX.pickup();
-  if(b.loot==='armory'&&!P.have[2]){P.have[2]=true;P.ammo.shells+=8;toast('Found a SHOTGUN! (+8 shells)','good');P.weapon=2;if(!b.gaveGun)b.gaveGun=true;return;}
-  const rolls=1+(Math.random()<.45?1:0);
-  for(let r=0;r<rolls;r++){const tab=LOOT[b.loot];let tot=0;for(const e of tab)tot+=e[1];let x=Math.random()*tot,pick=tab[0];for(const e of tab){if((x-=e[1])<=0){pick=e;break;}}
+  if(k.key!==undefined&&!P.keys.includes(k.key)){P.keys.push(k.key);toast('Found the '+CARNAMES[k.key]+' car key!','good');}
+  if(b.loot==='armory'&&!P.have[2]){P.have[2]=true;P.ammo.shells+=8;toast('Found a SHOTGUN! (+8 shells)','good');P.weapon=2;return;}
+  const tab=LOOT[k.vend?'vending':b.loot],rolls=k.vend?1:1+(Math.random()<.5?1:0);
+  for(let r=0;r<rolls;r++){let tot=0;for(const e of tab)tot+=e[1];let x=Math.random()*tot,pick=tab[0];for(const e of tab){if((x-=e[1])<=0){pick=e;break;}}
     const n=Math.round(rand(pick[2][0],pick[2][1]));
     switch(pick[0]){
       case 'pistol':P.ammo.pistol+=n;toast('+'+n+' pistol ammo','good');break;
@@ -1115,29 +1153,38 @@ function giveLoot(k){
       case 'bandage':P.bandage+=n;toast('+'+n+' bandage','good');break;
       case 'planks':P.planks+=n;toast('+'+n+' planks','good');break;
       case 'fuel':P.fuel+=n;toast('+ fuel can','good');break;
-      case 'food':P.hp=Math.min(100,P.hp+14);toast('Ate some food +14 HP','good');break;
-      default:if(rolls===1)toast('Nothing useful...');}
+      case 'food':P.cans+=n;toast('+'+n+' canned food','good');break;
+      case 'water':P.bottles+=n;toast('+'+n+' water','good');break;
+      default:if(rolls===1&&k.key===undefined)toast('Nothing useful...');}
   }
 }
 function updatePlayer(dt){
   const p=P;p.cd-=dt;p.atk-=dt;p.kick=Math.max(0,p.kick-dt*5);p.hurt-=dt;p.faceT-=dt;G.msgAmmo-=dt;
   if(p.dead){PH.root.rotation.set(-Math.min(1.5,(1.6-G.endT)*4),p.yaw,0);PH.root.position.set(p.x,.1,p.z);return;}
+  {const spr=I.sprint&&Math.hypot(I.mx,I.my)>.1&&!p.inCar;
+   p.food=Math.max(0,p.food-.30*dt);p.water=Math.max(0,p.water-(spr?.62:.42)*dt);
+   if(p.food<=0&&p.cans>0)eatFood();if(p.water<=0&&p.bottles>0)drinkWater();
+   if(p.food<=0||p.water<=0){p.hp-=((p.food<=0?.8:0)+(p.water<=0?1.3:0))*dt;
+     if(p.hp<=0){p.hp=0;p.dead=true;G.endT=1.6;G.reason=(p.food<=0&&p.water<=0)?'both':(p.water<=0?'thirst':'hunger');SFX.die();return;}}
+   if(p.food<25&&!p._wf){p._wf=1;toast('You are starving - eat ['+K('eat')+']','bad');}if(p.food>45)p._wf=0;
+   if(p.water<25&&!p._ww){p._ww=1;toast('You are dehydrated - drink ['+K('drink')+']','bad');}if(p.water>45)p._ww=0;}
   p.building=buildingAt(p.x,p.z);
   // nearest door
   G.nearDoor=null;if(!p.inCar){let bd=2.8;for(const b of BUILDINGS){const d=Math.hypot(p.x-b.door.cx,p.z-b.door.cz);if(d<bd){bd=d;G.nearDoor=b;}}}
   if(I.wsel>=0)selectWeapon(I.wsel);if(I.wcyc)cycleWeapon(I.wcyc);
   if(I.heal&&p.bandage>0&&p.hp<100){p.bandage--;p.hp=Math.min(100,p.hp+40);SFX.pickup();toast('Bandage used +40 HP','good');burst(p.x,1.5,p.z,6,0x6cd96c,2,.1,.6,-2);}
   else if(I.heal&&p.bandage<=0)toast('No bandages','bad');
+  if(I.eat)eatFood();if(I.drink)drinkWater();
   const it=findInteract();G.interact=it;
   if(p.inCar){if(I.usePressed&&Math.abs(p.inCar.speed)<7)exitCar();return;}
   // interactions
   p.searching=false;
   if(it){
-    if(it.type==='car'&&I.usePressed)enterCar(it.car);
+    if(it.type==='car'&&I.usePressed){if(P.keys.includes(it.car.id))enterCar(it.car);else{toast('Locked. You need the '+CARNAMES[it.car.id]+' car key.','bad');SFX.click();}}
     else if(it.type==='loot'){if(I.useHeld){p.searching=true;it.k.prog+=dt/1.4;if(Math.random()<dt*8)SFX.search();if(it.k.prog>=1)giveLoot(it.k);}else it.k.prog=Math.max(0,it.k.prog-dt*2);}
     else if(it.type==='door'){const d=it.b.door;
       if(I.usePressed&&d.hp>0){const n=Math.ceil(d.hp/50);p.planks+=n;d.hp=0;d.blocker.active=false;for(const pl of it.b.planks)pl.visible=false;SFX.hammer();toast('Removed boards (+'+n+' planks)');}
-      if(I.barr){if(p.planks>0&&d.hp<150){p.planks--;d.hp=Math.min(150,(Math.ceil(d.hp/50))*50+50);d.blocker.active=true;const bd=Math.ceil(d.hp/50);for(let i=0;i<3;i++)it.b.planks[i].visible=i<bd;SFX.hammer();burst(d.cx,1.3,d.cz,5,0x8b6a3c,2.5,.1,.5);}
+      if(I.barr){if(p.planks>0&&d.hp<150){p.planks--;if(d.hp<=0)d.ep=(G.epoch=(G.epoch||0)+1);d.hp=Math.min(150,(Math.ceil(d.hp/50))*50+50);d.blocker.active=true;const bd=Math.ceil(d.hp/50);for(let i=0;i<3;i++)it.b.planks[i].visible=i<bd;SFX.hammer();burst(d.cx,1.3,d.cz,5,0x8b6a3c,2.5,.1,.5);}
         else if(p.planks<=0)toast('Need planks!','bad');else toast('Door fully boarded');}}
   }
   for(const k of CONT)if(k!==(it&&it.k)&&!k.done&&k.prog>0)k.prog=Math.max(0,k.prog-dt*2);
@@ -1206,21 +1253,22 @@ function setBest(v){try{localStorage.setItem(bestKey,String(v));}catch(e){}}
 function resetGame(){
   for(const z of ZS)scene.remove(z.h.root);ZS.length=0;
   Object.assign(G,{t:0,kills:0,looted:0,wave:0,spawnQ:[],spawnT:0,endT:0,reason:'',heliLanded:false,_hs:false,shake:0,focusCar:null,focusB:null});
-  Object.assign(P,{x:START.x,z:START.z,vx:0,vz:0,yaw:Math.PI/2,faceYaw:0,faceT:0,hp:100,stamina:100,exhausted:false,cd:0,atk:0,kick:0,weapon:0,have:[true,true,false],bandage:1,planks:2,fuel:0,inCar:null,searching:false,dead:false,hurt:0});
+  Object.assign(P,{x:START.x,z:START.z,vx:0,vz:0,yaw:Math.PI/2,faceYaw:0,faceT:0,hp:100,stamina:100,exhausted:false,cd:0,atk:0,kick:0,weapon:0,have:[true,true,false],bandage:1,planks:2,fuel:0,food:100,water:100,cans:1,bottles:1,keys:[],inCar:null,searching:false,dead:false,hurt:0});
   P.ammo.pistol=10;P.ammo.shells=0;PH.root.visible=true;PH.root.rotation.set(0,P.yaw,0);
   cam.yaw=Math.PI/2;cam.pitch=.5;cam.d=7.6;engineStop();
   CARS.forEach(resetCar);
   for(const k of CONT){k.done=false;k.prog=0;k.mk.visible=true;}
+  placeKeys();
   for(const b of BUILDINGS){b.door.hp=0;b.door.blocker.active=false;for(const p of b.planks)p.visible=false;b.roof.visible=true;}
   for(const p of parts){p.life=0;p.s=1;}
   // idle zombies in buildings
   for(const b of BUILDINGS){for(let i=0;i<b.zs;i++){const p={x:b.inner.x0+rand(1.2,b.w-2.4),z:b.inner.z0+rand(1.2,b.d-2.4)};resolve(p,.5);spawnZombie(Math.random()<.2?'runner':'walker',p.x,p.z,false);}}
   // wanderers outside
-  let n=0,tries=0;while(n<26&&tries<400){tries++;const x=sr(-52,52)+rand(0,1),z=sr(-52,52);if(Math.hypot(x-START.x,z-START.z)<20||inFoot(x,z,2))continue;const p={x,z};if(resolve(p,.5))continue;spawnZombie(Math.random()<.12?'runner':'walker',x,z,false);n++;}
+  let n=0,tries=0;while(n<36&&tries<500){tries++;const x=sr(-62,62)+rand(0,1),z=sr(-62,62);if(Math.hypot(x-START.x,z-START.z)<20||inFoot(x,z,2))continue;const p={x,z};if(resolve(p,.5))continue;spawnZombie(Math.random()<.12?'runner':'walker',x,z,false);n++;}
 }
 function startGame(){
   initAudio();startAmbience();ambLevel(muted?0:.16);resetGame();G.state='play';$('menu').hidden=true;$('endv').hidden=true;$('pausev').hidden=true;$('hud').hidden=false;
-  toast('You grip a baseball bat. Loot, barricade, survive.');banner('SURVIVE 5:00');setTimeout(()=>toast('Press '+K('use')+' near a glowing crate to search'),1400);
+  toast('You grip a baseball bat. Loot, barricade, survive.');banner('SURVIVE 10:00');setTimeout(()=>toast('Press '+K('use')+' near a glowing crate to search'),1400);setTimeout(()=>toast('Cars are locked - find keys. Food and water run out!'),3600);
 }
 let wasLocked=false;
 function pauseGame(){if(G.state!=='play')return;G.state='paused';$('pausev').hidden=false;engineSet(0,0);try{document.exitPointerLock();}catch(e){}}
@@ -1231,7 +1279,7 @@ function endGame(kind){
   const best=getBest();let bnote='';if(score>best){setBest(score);bnote=best?' New best!':'';}
   $('endT').textContent=win?'EXTRACTED!':(kind==='missed'?'LEFT BEHIND':'YOU DIED');
   $('endT').style.color=win?'#7cc36b':'#d8432f';
-  $('endS').textContent=win?'You made it onto the chopper. The dead stay behind.'+bnote:(kind==='missed'?'The chopper left without you.':'The dead got you. '+(G.t<HELI_ARRIVE?'Chopper arrives at 4:15.':''))+bnote;
+  $('endS').textContent=win?'You made it onto the chopper. The dead stay behind.'+bnote:(kind==='missed'?'The chopper left without you.':(({hunger:'You starved to death.',thirst:'You died of thirst.',both:'Hunger and thirst finished you.'})[G.reason]||('The dead got you. '+(G.t<HELI_ARRIVE?'Chopper arrives at '+fmt(HELI_ARRIVE)+'.':''))))+bnote;
   const m=Math.floor(G.t/60),s=Math.floor(G.t%60);$('sK').textContent=G.kills;$('sT').textContent=m+':'+String(s).padStart(2,'0');$('sL').textContent=G.looted;$('sS').textContent=score;
   $('endv').hidden=false;$('hud').hidden=true;
 }
@@ -1243,7 +1291,7 @@ function updateWaves(dt){
   }
   G.spawnT-=dt;
   if(G.spawnQ.length&&G.spawnT<=0&&G.alive<65){G.spawnT=.22;const type=G.spawnQ.shift();
-    for(let i=0;i<30;i++){const a=rand(0,TAU),r=rand(36,48);const x=clamp(G.focus.x+Math.sin(a)*r,-54,54),z=clamp(G.focus.z+Math.cos(a)*r,-54,54);
+    for(let i=0;i<30;i++){const a=rand(0,TAU),r=rand(36,48);const x=clamp(G.focus.x+Math.sin(a)*r,-64,64),z=clamp(G.focus.z+Math.cos(a)*r,-64,64);
       if(Math.hypot(x-G.focus.x,z-G.focus.z)<28||inFoot(x,z,2))continue;spawnZombie(type,x,z,true);break;}}
 }
 function updateZombies(dt){
@@ -1310,7 +1358,7 @@ addEventListener('gamepadconnected',()=>{$('padnote').textContent='Controller co
 function readInput(dt){
   const kx=(keys.KeyD?1:0)-(keys.KeyA?1:0),ky=(keys.KeyW?1:0)-(keys.KeyS?1:0);
   I.mx=kx;I.my=ky;I.attack=mouseL||!!keys.Space;I.aim=mouseR;I.sprint=!!(keys.ShiftLeft||keys.ShiftRight);
-  I.useHeld=!!keys.KeyE;I.usePressed=!!pressed.KeyE;I.barr=!!pressed.KeyF;I.heal=!!pressed.KeyH;I.wsel=-1;
+  I.useHeld=!!keys.KeyE;I.usePressed=!!pressed.KeyE;I.barr=!!pressed.KeyF;I.heal=!!pressed.KeyH;I.eat=!!pressed.KeyX;I.drink=!!pressed.KeyC;I.wsel=-1;
   if(pressed.Digit1)I.wsel=0;if(pressed.Digit2)I.wsel=1;if(pressed.Digit3)I.wsel=2;
   I.wcyc=(pressed.KeyQ?1:0)+(wheel?Math.sign(wheel):0);wheel=0;
   I.thr=ky;I.steer=kx;I.hand=!!keys.Space;
@@ -1327,7 +1375,7 @@ function readInput(dt){
     if(lx||ly){I.mx=lx;I.my=-ly;}
     if(rx||ry){cam.yaw-=rx*2.9*dt;cam.pitch=clamp(cam.pitch+ry*1.7*dt,.08,1.3);cam.manual=1.4;}
     if(rt>.25)I.attack=true;if(lt>.25)I.aim=true;if(b(10))I.sprint=true;
-    if(b(0))I.useHeld=true;if(e(0)){I.usePressed=true;aP=true;}if(e(2))I.barr=true;if(e(3))I.heal=true;
+    if(b(0))I.useHeld=true;if(e(0)){I.usePressed=true;aP=true;}if(e(2))I.barr=true;if(e(3))I.heal=true;if(e(14))I.eat=true;if(e(15))I.drink=true;
     if(e(4))I.wcyc=-1;if(e(5))I.wcyc=1;
     if(P.inCar){I.thr=clamp(rt-lt-ly*.0,-1,1);if(Math.abs(rt-lt)<.05)I.thr=clamp(-ly,-1,1)*(Math.abs(ly)>0?1:0)+(kx?0:0);I.steer=lx||kx;if(b(1))I.hand=true;}
     if(e(9)){startP=true;}
@@ -1346,26 +1394,25 @@ $('againBtn').onclick=()=>{startGame();tryLock();};
 {const b=getBest();if(b)$('bestnote').textContent='Best score: '+b;}
 
 /* ============ HUD + MINIMAP ============ */
-const mm=$('mm'),mx_=mm.getContext('2d',{willReadFrequently:true}),MMS=170/124;
+const mm=$('mm'),mx_=mm.getContext('2d',{willReadFrequently:true}),MMS=170/144;
 const mmBase=document.createElement('canvas');mmBase.width=mmBase.height=170;
-{const c=mmBase.getContext('2d');c.fillStyle='#1c2a1a';c.fillRect(0,0,170,170);c.fillStyle='#303236';const p=v=>(v+62)*MMS;
+{const c=mmBase.getContext('2d');c.fillStyle='#1c2a1a';c.fillRect(0,0,170,170);c.fillStyle='#303236';const p=v=>(v+72)*MMS;
  c.fillRect(p(-4),0,8*MMS,170);c.fillRect(0,p(-4),170,8*MMS);c.fillStyle='#777b82';c.fillRect(p(-6),p(-6),12*MMS,12*MMS);
  for(const b of BUILDINGS){c.fillStyle='#b9a47c';c.fillRect(p(b.x0),p(b.z0),b.w*MMS,b.d*MMS);c.fillStyle='#e8b93a';const d=b.door;c.fillRect(p(d.cx)-2,p(d.cz)-2,4,4);}
  c.fillStyle='#fff';c.font='bold 14px monospace';c.textAlign='center';c.textBaseline='middle';c.fillText('H',p(0),p(0));}
-const hudEl={};['hpf','hpt','stf','clock','phase','kills','alive','wep','ammo','items','ptxt','pbar','carhud','spd','fuelf','chpf','vig','cross'].forEach(i=>hudEl[i]=$(i));
+const hudEl={};['hpf','hpt','stf','foodf','waterf','clock','phase','kills','alive','wep','ammo','items','ptxt','pbar','carhud','spd','fuelf','chpf','vig','cross'].forEach(i=>hudEl[i]=$(i));
 const sv={};function setT(k,t){if(sv[k]!==t){sv[k]=t;hudEl[k].textContent=t;}}
 function fmt(s){s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
 function updateHud(){
   hudEl.hpf.style.width=P.hp+'%';setT('hpt',String(Math.ceil(P.hp)));hudEl.stf.style.width=P.stamina+'%';
-  hudEl.stf.style.background=P.exhausted?'#a33':'';
+  hudEl.stf.style.background=P.exhausted?'#a33':'';hudEl.foodf.style.width=P.food+'%';hudEl.waterf.style.width=P.water+'%';hudEl.foodf.parentElement.classList.toggle('low',P.food<25);hudEl.waterf.parentElement.classList.toggle('low',P.water<25);
   setT('clock',fmt(HELI_LEAVE-G.t));
-  const wv=Math.min(G.wave,6);let ph='WAVE '+wv+'/6';
+  const wv=Math.min(G.wave,WAVES.length);let ph='WAVE '+wv+'/'+WAVES.length;
   if(G.t<HELI_ARRIVE)ph+='  -  chopper in '+fmt(HELI_ARRIVE-G.t);else ph+='  -  REACH THE PAD!';
   setT('phase',ph);hudEl.phase.style.color=G.t>=HELI_ARRIVE?'#ff6b5a':'';
   setT('kills',String(G.kills));setT('alive',String(G.alive+G.spawnQ.length));
   const W=WEAPONS[P.weapon];setT('wep',W.name);setT('ammo',W.kind==='melee'?'--':'AMMO '+P.ammo[W.ammo]);
-  setT('items','Bandage ['+K('heal')+'] <'+P.bandage+'>  Planks <'+P.planks+'>  Fuel <'+P.fuel+'>');
-  hudEl.items.textContent=sv.items.replace(/</g,'x ').replace(/>/g,'');
+  {const kn=P.keys.length?P.keys.map(i=>CARNAMES[i]).join(', '):'none';const itxt='Bandage ['+K('heal')+'] x'+P.bandage+'   Planks x'+P.planks+'   Fuel x'+P.fuel+'\nFood ['+K('eat')+'] x'+P.cans+'   Water ['+K('drink')+'] x'+P.bottles+'\nCar keys: '+kn;if(sv.items!==itxt){sv.items=itxt;hudEl.items.textContent=itxt;}}
   const it=G.interact;let txt='';
   if(it)txt=it.txt;
   if(G.t>=HELI_ARRIVE-8&&!G.heliLanded&&G.t<HELI_LEAVE&&!it)txt='Chopper lands soon - get to the helipad (center)';
@@ -1377,9 +1424,9 @@ function updateHud(){
   hudEl.cross.className=I.aim||WEAPONS[P.weapon].kind==='gun'?'aim':'';
   hudEl.cross.style.display=P.inCar?'none':'';
   // minimap
-  mx_.drawImage(mmBase,0,0);const p=v=>(v+62)*MMS;
+  mx_.drawImage(mmBase,0,0);const p=v=>(v+72)*MMS;
   for(const k of CONT)if(!k.done){mx_.fillStyle='#ffd24a';mx_.fillRect(p(k.x)-1,p(k.z)-1,3,3);}
-  mx_.fillStyle='#e6c84a';for(const cr of CARS){mx_.fillStyle=cr.wrecked?'#555':'#4ac0ff';mx_.fillRect(p(cr.x)-3,p(cr.z)-3,6,6);}
+  mx_.fillStyle='#e6c84a';for(const cr of CARS){mx_.fillStyle=cr.wrecked?'#555':(P.keys.includes(cr.id)?'#4ae0ff':'#4a6a80');mx_.fillRect(p(cr.x)-3,p(cr.z)-3,6,6);}
   mx_.fillStyle='#ff3b30';for(const z of ZS){if(z.dead)continue;mx_.fillRect(p(z.x)-1.5,p(z.z)-1.5,3,3);}
   if(G.t>HELI_ARRIVE-22&&G.t<HELI_LEAVE){mx_.strokeStyle='#ff6b5a';mx_.lineWidth=2;mx_.beginPath();mx_.arc(p(0),p(0),12+Math.sin(G.t*6)*2,0,TAU);mx_.stroke();}
   mx_.save();mx_.translate(p(G.focus.x),p(G.focus.z));mx_.rotate(-(P.inCar?P.inCar.h:P.yaw)+Math.PI);mx_.fillStyle='#7cff7c';mx_.beginPath();mx_.moveTo(0,-6);mx_.lineTo(4,4);mx_.lineTo(-4,4);mx_.closePath();mx_.fill();mx_.restore();
