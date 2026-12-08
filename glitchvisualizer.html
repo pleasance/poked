@@ -63,9 +63,29 @@ input[type=range]{accent-color:var(--accent);width:140px}
 .spacer{flex:1}
 .keys{font-size:11px;opacity:.5}
 .vol{display:flex;align-items:center;gap:8px}
+.pill{padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid var(--line);font-size:13px;display:none}
+.pill:hover{background:rgba(255,255,255,.2)}
+.pill.main{background:var(--accent);color:#111;border-color:transparent;font-weight:600}
+.hint{font-size:12px;opacity:.6;display:none;max-width:420px}
+body[data-src=file] .only-file,body[data-src=live] .only-live{display:inline-block}
+body[data-src=synth] .only-synth{display:inline-block}
+select:disabled{opacity:.55}
+#toast{position:fixed;left:50%;top:112px;transform:translate(-50%,-8px);max-width:min(560px,calc(100vw - 24px));background:rgba(12,10,20,.9);border:1px solid var(--line);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;z-index:20;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#drop{position:fixed;inset:12px;border:3px dashed var(--accent);border-radius:24px;display:grid;place-items:center;font:700 28px 'Space Grotesk',sans-serif;background:rgba(0,0,0,.55);z-index:30;opacity:0;pointer-events:none;transition:opacity .2s}
+body.dragging #drop{opacity:1}
 @media (max-width:640px){.keys{display:none}.lbl{width:auto}input[type=range]{width:100px}select{max-width:170px}#lcd{top:8px}}
 </style>
 <div id="dock" class="ui">
+  <div class="row">
+    <span class="lbl">Source</span>
+    <div class="seg" id="srcSeg"><button data-s="synth">Built-in tracks</button><button data-s="file">My files</button><button data-s="live">Live PC audio</button></div>
+    <button class="pill only-file main" id="addFiles">+ Add audio files</button>
+    <span class="hint only-file">or drag &amp; drop them anywhere</span>
+    <button class="pill only-live main" id="capBtn">Capture PC audio</button>
+    <button class="pill only-live" id="micBtn">Use microphone</button>
+    <input type="file" id="fileIn" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.opus" multiple hidden>
+  </div>
   <div class="row">
     <button class="tbtn" id="prev" aria-label="Previous track" title="Previous (←)"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
     <button class="tbtn" id="play" aria-label="Play" title="Play / pause (Space)"><svg viewBox="0 0 24 24" id="playIco"><path d="M7 4v16l14-8z"/></svg></button>
@@ -91,15 +111,19 @@ input[type=range]{accent-color:var(--accent);width:140px}
 @keyframes jit{0%,90%,100%{transform:none;text-shadow:3px 0 #ff2bd6,-3px 0 #00e5ff;clip-path:none}91%{transform:translate(-7px,2px) skewX(10deg);text-shadow:-9px 0 #ff2bd6,9px 0 #00e5ff;clip-path:inset(10% 0 40% 0)}94%{transform:translate(6px,-3px);clip-path:inset(55% 0 5% 0)}97%{transform:translate(-2px,0) skewX(-6deg);text-shadow:5px 0 #ff2bd6,-5px 0 #00e5ff}}
 #start .tag{font-family:'VT323',monospace;font-size:22px;opacity:.75;margin-top:10px;letter-spacing:.1em}
 #go{margin-top:30px;padding:15px 34px;border-radius:999px;background:#fff;color:#111;font-weight:700;font-size:17px;box-shadow:0 0 0 6px rgba(255,255,255,.12)}
-#go:hover{transform:scale(1.04)}
+#go:hover,#goMine:hover{transform:scale(1.04)}
+#goMine{margin:30px 0 0 12px;padding:15px 26px;border-radius:999px;border:1px solid rgba(255,255,255,.4);color:#fff;font-weight:600;font-size:16px}
 #start p{opacity:.55;margin-top:16px;font-size:13px}
 </style>
 <div id="start"><div>
   <h1>VISUALIZER</h1>
   <div class="tag">8 THEMES · 7 TRACKS · GLITCH ENGINE</div>
   <button id="go">▶ Start the show</button>
-  <p>All music is original and generated live in your browser.</p>
+  <button id="goMine">♫ Use my own music</button>
+  <p>The built-in music is original and made live in your browser. You can also play your own files or capture what your PC is playing.</p>
 </div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="drop">Drop audio files to play them</div>
 <script>
 /* ================= AUDIO ENGINE: 7 original procedural tracks ================= */
 const Q={m:[0,3,7],M:[0,4,7],m7:[0,3,7,10],M7:[0,4,7,11],d7:[0,4,7,10],m9:[0,3,7,10,14],M9:[0,4,7,11,14],d9:[0,4,7,10,14],sus:[0,5,7,10]};
@@ -153,7 +177,7 @@ function initAudio(){
  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=4;comp.attack.value=.004;comp.release.value=.2;
  analyser=ctx.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.78;
  master=ctx.createGain();master.gain.value=vol*vol;
- bus.connect(comp);comp.connect(analyser);analyser.connect(master);master.connect(ctx.destination);
+ bus.connect(comp);comp.connect(master);comp.connect(analyser);master.connect(ctx.destination);
  const conv=ctx.createConvolver();conv.buffer=impulse(3.2,2.6);revIn=ctx.createGain();revIn.connect(conv);conv.connect(bus);
  dlNode=ctx.createDelay(2);const fb=ctx.createGain(),dlf=ctx.createBiquadFilter();dlf.type='lowpass';dlf.frequency.value=2600;fb.gain.value=.38;
  delIn=ctx.createGain();delIn.connect(dlNode);dlNode.connect(dlf);dlf.connect(fb);fb.connect(dlNode);dlf.connect(bus);
@@ -219,12 +243,84 @@ function loadTrack(i){
  onTrackChange();
 }
 function setPlaying(p){
- if(!ctx){initAudio();loadTrack(ti)}
- playing=p;
- if(p){ctx.resume();clearInterval(timer);timer=setInterval(tick,25);tick()}else{clearInterval(timer);ctx.suspend()}
+ if(!ctx)initAudio();
+ if(SRC==='synth'){if(!N)loadTrack(ti);playing=p;
+  if(p){ctx.resume();clearInterval(timer);timer=setInterval(tick,25);tick()}else{clearInterval(timer);ctx.suspend()}}
+ else if(SRC==='file'){if(!playlist.length){p=false;$('fileIn').click()}else{ctx.resume();if(p)audioEl.play().catch(()=>{});else audioEl.pause()}playing=p}
+ else{if(p&&!liveStream){startCapture('screen');return}if(!p)stopCapture();playing=p&&!!liveStream}
  onPlayChange();
 }
 function setVolume(v){vol=v;if(master)master.gain.setTargetAtTime(v*v,ctx.currentTime,.03)}
+/* ================= EXTERNAL SOURCES: your files + live capture ================= */
+let SRC='synth',audioEl=null,mediaSrc=null,liveSrc=null,liveStream=null,playlist=[],pi=0;
+function ensureFileNode(){
+ if(!ctx)initAudio();if(audioEl)return;
+ audioEl=new Audio();audioEl.preload='auto';
+ mediaSrc=ctx.createMediaElementSource(audioEl);mediaSrc.connect(master);mediaSrc.connect(analyser);
+ audioEl.onended=()=>loadFile(pi+1,true);
+ audioEl.onplay=()=>{if(SRC==='file'){playing=true;onPlayChange()}};
+ audioEl.onpause=()=>{if(SRC==='file'&&!audioEl.ended){playing=false;onPlayChange()}};
+ audioEl.onerror=()=>toast(`Couldn't play “${playlist[pi]?.name||'that file'}”. Try an MP3, WAV, OGG, M4A or FLAC file.`,6000);
+}
+function addFiles(list){
+ const files=[...list].filter(f=>f.type.startsWith('audio/')||/\.(mp3|wav|ogg|oga|m4a|aac|flac|opus|webm)$/i.test(f.name));
+ if(!files.length){toast('No audio files found. Try MP3, WAV, OGG, M4A or FLAC.');return}
+ const first=playlist.length;
+ files.forEach(f=>playlist.push({name:f.name.replace(/\.[^.]+$/,''),url:URL.createObjectURL(f)}));
+ toast(`Added ${files.length} file${files.length>1?'s':''} to your playlist.`);
+ if(SRC!=='file')setSource('file',true);
+ rebuildTrackList();loadFile(first,true);
+}
+function loadFile(i,play){
+ if(!playlist.length)return;ensureFileNode();
+ pi=(i+playlist.length)%playlist.length;audioEl.src=playlist[pi].url;startAt=0;
+ $('ttl').textContent=playlist[pi].name;$('sub').textContent=`Your music · ${pi+1}/${playlist.length}`;$('bpm').textContent='AUTO BEAT';$('track').value=pi;
+ if(play){ctx.resume();audioEl.play().catch(()=>{})}
+}
+async function startCapture(kind){
+ if(!ctx)initAudio();ctx.resume();
+ const blocked=document.featurePolicy&&!document.featurePolicy.allowsFeature(kind==='mic'?'microphone':'display-capture');
+ try{
+  const md=navigator.mediaDevices;if(!md||blocked)throw Object.assign(new Error('blocked'),{name:'Blocked'});
+  const ac={echoCancellation:false,noiseSuppression:false,autoGainControl:false};
+  const stream=kind==='mic'?await md.getUserMedia({audio:ac}):await md.getDisplayMedia({video:true,audio:ac,systemAudio:'include'});
+  if(!stream.getAudioTracks().length){stream.getTracks().forEach(t=>t.stop());toast('No sound was shared. Share a tab or your entire screen, and switch on “Share audio” in the picker.',7000);return}
+  stopCapture();liveStream=stream;liveSrc=ctx.createMediaStreamSource(stream);liveSrc.connect(analyser);
+  stream.getAudioTracks()[0].onended=()=>{stopCapture();playing=false;onPlayChange();toast('Capture stopped.')};
+  playing=true;startAt=ctx.currentTime;
+  $('ttl').textContent=kind==='mic'?'Microphone':'Live: your PC audio';$('sub').textContent=kind==='mic'?'Listening to the room':'Reacting to what you are playing';$('bpm').textContent='AUTO BEAT';
+  onPlayChange();toast(kind==='mic'?'Listening. Turn your speakers up.':'Capturing. Play some music on your PC.');
+ }catch(e){
+  if(e.name==='Blocked'||e.name==='SecurityError'||(e.name==='NotAllowedError'&&blocked))
+   toast('This viewer blocks live capture. Open the standalone .html copy in Chrome or Edge, and capture works there. Or use “Add files” here.',10000);
+  else if(e.name==='NotAllowedError')toast('Capture was cancelled or not allowed.',5000);
+  else if(e.name==='NotFoundError')toast('No microphone was found.',5000);
+  else toast('Live capture isn’t supported in this browser. Try Chrome or Edge on a computer.',7000);
+ }
+}
+function stopCapture(){if(liveStream){liveStream.getTracks().forEach(t=>t.stop());liveStream=null}if(liveSrc){try{liveSrc.disconnect()}catch(e){}liveSrc=null}}
+function setSource(s,quiet){
+ if(s===SRC&&!quiet)return;
+ if(SRC==='synth'&&ctx){clearInterval(timer);if(N){const now=ctx.currentTime,old=N;[old.g,old.dly].forEach(x=>{x.gain.cancelScheduledValues(now);x.gain.setValueAtTime(x.gain.value,now);x.gain.linearRampToValueAtTime(0,now+.3)});if(old.hiss)old.hiss.stop(now+.35);N=null}}
+ if(SRC==='file'&&audioEl)audioEl.pause();
+ if(SRC==='live')stopCapture();
+ SRC=s;playing=false;events.length=0;document.body.dataset.src=s;
+ document.querySelectorAll('#srcSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));
+ rebuildTrackList();
+ if(s==='synth'){onTrackChange();if(!quiet&&$('start').classList.contains('gone'))setPlaying(true)}
+ else if(s==='file'){if(playlist.length)loadFile(pi,false);else{$('ttl').textContent='Your music';$('sub').textContent='Add or drop audio files';$('bpm').textContent='AUTO BEAT';if(!quiet)$('fileIn').click()}}
+ else{$('ttl').textContent='Live capture';$('sub').textContent='Press “Capture PC audio”';$('bpm').textContent='AUTO BEAT';if(!quiet)toast('Press “Capture PC audio”, pick a tab or your screen, and switch on “Share audio”.',7000)}
+ onPlayChange();
+}
+function rebuildTrackList(){
+ const sel=$('track');sel.innerHTML='';sel.disabled=false;
+ const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.appendChild(o)};
+ if(SRC==='synth'){TRACKS.forEach((t,i)=>add(i,`${i+1}. ${t.name} — ${t.style}`));sel.value=ti}
+ else if(SRC==='file'){if(playlist.length){playlist.forEach((f,i)=>add(i,`${i+1}. ${f.name}`));sel.value=pi}else{add(0,'No files yet');sel.disabled=true}}
+ else{add(0,'Live input');sel.disabled=true}
+}
+let toastTO;
+function toast(msg,ms=3500){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTO);toastTO=setTimeout(()=>t.classList.remove('show'),ms)}
 /* ================= VISUAL CORE ================= */
 const cv=document.getElementById('out'),o2=cv.getContext('2d');
 const mk=()=>{const c=document.createElement('canvas');return[c,c.getContext('2d')]};
@@ -243,12 +339,32 @@ function resize(){
 let noisePat=null;
 function makeNoise(){const [c,g]=mk();c.width=c.height=128;const d=g.createImageData(128,128);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}g.putImageData(d,0,0);noisePat=o2.createPattern(c,'repeat')}
 function bins(n,lo=2,hi=520){const out=new Array(n);for(let i=0;i<n;i++){const a=Math.floor(lo*Math.pow(hi/lo,i/n)),b=Math.max(a+1,Math.floor(lo*Math.pow(hi/lo,(i+1)/n)));let s=0;for(let j=a;j<b;j++)s+=FREQ[j];out[i]=s/(b-a)/255}return out}
+/* auto-gain: quiet or loud music both fill the screen */
+let agc=.25,wagc=.3;
+const det={b:0,h:0,lastK:-9,lastS:-9,lastBar:0,kicks:0,prevB:0,prevH:0};
+function fire(type){A[type]=1;if(type==='bar')A.bars++;onEvent(type)}
 function analyze(dt){
- if(analyser&&playing){analyser.getByteFrequencyData(FREQ);analyser.getByteTimeDomainData(WAVE)}else{for(let i=0;i<FREQ.length;i++)FREQ[i]*=.9;WAVE.fill(128)}
+ const live=analyser&&playing;
+ if(live){analyser.getByteFrequencyData(FREQ);analyser.getByteTimeDomainData(WAVE);
+  let m=0;for(let i=2;i<400;i++)m+=FREQ[i];m/=398*255;
+  agc=Math.max(m,agc*Math.pow(.5,dt/5),.04);const G=Math.min(4,Math.max(.85,.36/agc));
+  for(let i=0;i<FREQ.length;i++)FREQ[i]=Math.min(255,FREQ[i]*G);
+  let p=0;for(let i=0;i<WAVE.length;i+=4)p=Math.max(p,Math.abs(WAVE[i]-128));p/=128;
+  wagc=Math.max(p,wagc*Math.pow(.5,dt/4),.03);const WG=Math.min(5,Math.max(.8,.8/wagc));
+  if(WG!==1)for(let i=0;i<WAVE.length;i++)WAVE[i]=Math.max(0,Math.min(255,128+(WAVE[i]-128)*WG));
+ }else{for(let i=0;i<FREQ.length;i++)FREQ[i]*=.9;WAVE.fill(128)}
  const avg=(a,b)=>{let s=0;for(let i=a;i<b;i++)s+=FREQ[i];return s/(b-a)/255};
- A.bass+=(avg(1,10)-A.bass)*.35;A.mid+=(avg(10,100)-A.mid)*.3;A.high+=(avg(100,400)-A.high)*.3;A.lvl=(A.bass+A.mid+A.high)/3;
+ const rb=avg(1,10),rh=avg(60,260);
+ A.bass+=(rb-A.bass)*.35;A.mid+=(avg(10,100)-A.mid)*.3;A.high+=(avg(100,400)-A.high)*.3;A.lvl=(A.bass+A.mid+A.high)/3;
  A.kick*=Math.pow(.01,dt);A.snare*=Math.pow(.01,dt);A.hat*=Math.pow(.0002,dt);A.bar*=Math.pow(.05,dt);
- if(ctx&&playing){const now=ctx.currentTime;while(events.length&&events[0].t<=now){const e=events.shift();A[e.type]=1;if(e.type==='bar')A.bars++;onEvent(e.type)}}
+ if(SRC==='synth'){if(ctx&&playing){const now=ctx.currentTime;while(events.length&&events[0].t<=now)fire(events.shift().type)}}
+ else if(live){/* onset detection for your own music */
+  const fb=Math.max(0,rb-det.prevB),fh=Math.max(0,rh-det.prevH);det.prevB=rb;det.prevH=rh;
+  det.b=det.b*.9+fb*.1;det.h=det.h*.9+fh*.1;
+  if(fb>det.b*2.2+.035&&rb>.3&&A.t-det.lastK>.28){det.lastK=A.t;fire('kick');if(++det.kicks%4===0){det.lastBar=A.t;fire('bar')}}
+  if(fh>det.h*2.4+.03&&rh>.18&&A.t-det.lastS>.22&&A.t-det.lastK>.08){det.lastS=A.t;fire('snare')}
+  if(A.t-det.lastBar>2.6){det.lastBar=A.t;fire('bar')}
+ }
 }
 /* --- particles & shapes --- */
 const P=[];
@@ -482,7 +598,6 @@ const THEME_KEYS=['kawaii','horror','dreamcore','rainbow','pastel','liminal','pi
 let store={},thKey='rainbow',manualHide=false;
 try{store=JSON.parse(localStorage.getItem('glitchviz')||'{}')||{}}catch(e){}
 function save(){try{localStorage.setItem('glitchviz',JSON.stringify({theme:thKey,glitch,vol,track:ti}))}catch(e){}}
-TRACKS.forEach((t,i)=>{const o=document.createElement('option');o.value=i;o.textContent=`${i+1}. ${t.name} — ${t.style}`;$('track').appendChild(o)});
 THEME_KEYS.forEach((k,i)=>{const b=document.createElement('button');b.className='chip';b.dataset.k=k;b.title=`${THEMES[k].label} (${i+1})`;
  b.innerHTML=`<span class="sw" style="background:${THEMES[k].sw}"></span>${THEMES[k].label}`;b.onclick=()=>setTheme(k);$('themes').appendChild(b)});
 for(let i=0;i<16;i++)$('meter').appendChild(document.createElement('i'));
@@ -491,13 +606,28 @@ function setTheme(k){if(!THEMES[k])k='rainbow';thKey=k;TH=THEMES[k];P.length=0;d
  document.documentElement.style.setProperty('--accent',TH.accent);document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.k===k));
  resize();fg.clearRect(0,0,W,H);save()}
 function setGlitch(g){glitch=GL.includes(g)?g:'min';document.querySelectorAll('#glitch button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===glitch));for(const k in gl)gl[k]=0;save()}
-function onTrackChange(){$('track').value=ti;$('ttl').textContent=T.name;$('sub').textContent=`${T.style} · Track ${ti+1}/${TRACKS.length}`;$('bpm').textContent=`${T.bpm} BPM`;save()}
+function onTrackChange(){if(SRC!=='synth')return;$('track').value=ti;$('ttl').textContent=T.name;$('sub').textContent=`${T.style} · Track ${ti+1}/${TRACKS.length}`;$('bpm').textContent=`${T.bpm} BPM`;save()}
 function onPlayChange(){$('playIco').innerHTML=playing?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4v16l14-8z"/>';$('play').setAttribute('aria-label',playing?'Pause':'Play');wake()}
 $('glitch').onclick=e=>{const b=e.target.closest('button');if(b)setGlitch(b.dataset.g)};
 $('play').onclick=()=>setPlaying(!playing);
-$('prev').onclick=()=>{loadTrack(ti-1);if(!playing)setPlaying(true)};
-$('next').onclick=()=>{loadTrack(ti+1);if(!playing)setPlaying(true)};
-$('track').onchange=e=>{loadTrack(+e.target.value);if(!playing)setPlaying(true)};
+function goTrack(i){
+ if(SRC==='synth'){loadTrack(i);if(!playing)setPlaying(true)}
+ else if(SRC==='file'){if(playlist.length)loadFile(i,true);else $('fileIn').click()}
+}
+$('prev').onclick=()=>goTrack((SRC==='file'?pi:ti)-1);
+$('next').onclick=()=>goTrack((SRC==='file'?pi:ti)+1);
+$('track').onchange=e=>goTrack(+e.target.value);
+$('srcSeg').onclick=e=>{const b=e.target.closest('button');if(b){$('start').classList.add('gone');setSource(b.dataset.s)}};
+$('addFiles').onclick=()=>$('fileIn').click();
+$('fileIn').onchange=e=>{if(e.target.files.length){$('start').classList.add('gone');addFiles(e.target.files)}e.target.value=''};
+$('capBtn').onclick=()=>startCapture('screen');
+$('micBtn').onclick=()=>startCapture('mic');
+$('goMine').onclick=()=>{$('start').classList.add('gone');if(!ctx)initAudio();setSource('file')};
+let dragN=0;
+addEventListener('dragenter',e=>{if([...e.dataTransfer.types].includes('Files')){dragN++;document.body.classList.add('dragging')}});
+addEventListener('dragleave',()=>{if(--dragN<=0){dragN=0;document.body.classList.remove('dragging')}});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();dragN=0;document.body.classList.remove('dragging');if(e.dataTransfer.files.length){$('start').classList.add('gone');addFiles(e.dataTransfer.files)}});
 $('vol').oninput=e=>{setVolume(+e.target.value);save()};
 function fullscreen(){try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}
 $('fs').onclick=fullscreen;
@@ -519,13 +649,15 @@ addEventListener('keydown',e=>{
  else return;
  wake()});
 let lastSec=-1;
-function uiTick(){const t=ctx?Math.max(0,ctx.currentTime-startAt):0,s=t|0;
+function uiTick(){const t=SRC==='file'?(audioEl?audioEl.currentTime:0):SRC==='live'&&!liveStream?0:ctx?Math.max(0,ctx.currentTime-startAt):0,s=t|0;
  if(s!==lastSec){lastSec=s;$('time').textContent=`${s/60|0}:${String(s%60).padStart(2,'0')}`}
  const on=Math.round(Math.min(1,A.lvl*2.4)*16);meterIs.forEach((m,i)=>m.classList.toggle('on',i<on))}
 addEventListener('resize',resize);
 /* init */
 ti=Math.min(TRACKS.length-1,Math.max(0,store.track|0));T=TRACKS[ti];
 vol=typeof store.vol==='number'?store.vol:.7;$('vol').value=vol;
+document.body.dataset.src='synth';document.querySelectorAll('#srcSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s==='synth'));
+rebuildTrackList();
 setTheme(store.theme||'rainbow');setGlitch(store.glitch||'min');onTrackChange();onPlayChange();
 requestAnimationFrame(frame);
 </script>
