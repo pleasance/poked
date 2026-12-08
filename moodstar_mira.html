@@ -269,7 +269,10 @@ const COSTUMES = [
     bow: ['#2490c8', '#5cd8f4'], boot: ['#14246c', '#3c78e0'], eye: '#1c64e8', gem: '#9cf4ff' },
   { // calm
     hair: ['#10645c', '#1ca884', '#58dca4', '#c4ffdc'], dress: ['#4ca89c', '#dcf8ec', '#ffffff'], trim: ['#2cb48c', '#78e8bc'],
-    bow: ['#187c78', '#30b8a8'], boot: ['#187c78', '#48c8ac'], eye: '#0c9c78', gem: '#fff6a0' }
+    bow: ['#187c78', '#30b8a8'], boot: ['#187c78', '#48c8ac'], eye: '#0c9c78', gem: '#fff6a0' },
+  { // witch: the dream clone
+    hair: ['#10062a', '#3a1470', '#7a38d0', '#d078ff'], dress: ['#0c0418', '#241038', '#5a2a8c'], trim: ['#d82c9c', '#ffa0e0'],
+    bow: ['#a0107c', '#ff2ca0'], boot: ['#0c0418', '#3c1c58'], eye: '#ff2038', gem: '#40ffb8' }
 ];
 const SKIN = { S: '#ffe2cc', s: '#f2b49c', d: '#cc8478' };
 
@@ -406,6 +409,17 @@ function drawHero(mood, pose) {
   else if (mood === 4) { p.set(sx, sy - 1, '#fff6a0'); p.set(sx - 1, sy, '#fff6a0'); p.set(sx - 1, sy + 1, '#fff6a0'); p.set(sx, sy + 2, '#fff6a0'); }
   else { p.set(sx, sy, C.gem); p.set(sx + 1, sy, C.gem); }
 
+  /* the clone is a witch: tall bent hat with a band and a buckle */
+  if (mood === 5) {
+    const hx0 = headX, hy0 = headY;
+    p.ellipse(hx0 + 8.5, hy0 + 1.5, 11.5, 2.8, '#0c0418');
+    p.ellipse(hx0 + 8.5, hy0 + 1, 10.5, 2, '#2c1250');
+    p.poly([[hx0 + 3, hy0 + 1], [hx0 + 14, hy0 + 1], [hx0 + 12, hy0 - 4], [hx0 + 15, hy0 - 8], [hx0 + 18, hy0 - 9], [hx0 + 15, hy0 - 10], [hx0 + 10, hy0 - 8], [hx0 + 7, hy0 - 4]], '#241038');
+    p.line(hx0 + 8, hy0 - 3, hx0 + 14, hy0 - 8, '#5a2a8c');
+    p.rect(hx0 + 4, hy0 - 1, 9, 2, '#ff2ca0'); p.rect(hx0 + 7, hy0 - 2, 3, 4, '#ffd848'); p.rect(hx0 + 8, hy0 - 1, 1, 2, '#241038');
+    p.set(hx0 + 16, hy0 - 9, '#ffffff');
+  }
+
   /* front arm and wand */
   const af = pose.armF || [4, 5];
   const [hx, hy] = arm(chestX + 3, chestY + 2, af[0], af[1], true);
@@ -415,11 +429,12 @@ function drawHero(mood, pose) {
     p.line(hx - Math.cos(a) * 3, hy - Math.sin(a) * 3, ex, ey, '#e8b440');
     p.line(hx, hy, hx + Math.cos(a) * 3, hy + Math.sin(a) * 3, '#fff0a8');
     const X = Math.round(ex), Y = Math.round(ey);
-    const star = mood === 0 ? '#ffe45c' : MOODS[mood].color;
+    const MD = MOODS[mood] || { color: '#ff2ca0', light: '#ffd0f0' };
+    const star = mood === 0 ? '#ffe45c' : MD.color;
     p.rect(X - 1, Y - 1, 3, 3, star);
     p.set(X, Y - 3, star); p.set(X, Y - 2, star); p.set(X - 3, Y, star); p.set(X - 2, Y, star);
     p.set(X + 2, Y, star); p.set(X + 3, Y, star); p.set(X - 2, Y + 2, star); p.set(X + 2, Y + 2, star);
-    p.set(X, Y, '#ffffff'); p.set(X, Y - 1, MOODS[mood].light);
+    p.set(X, Y, '#ffffff'); p.set(X, Y - 1, MD.light);
     p.rect(hx - 1, hy - 1, 2, 2, C.trim[1]);
   }
   p.outline(OUT);
@@ -469,8 +484,8 @@ const HERO_ANIMS = {
 
 const HERO = [];   /* HERO[mood][anim][frame] = [rightCanvas, leftCanvas] */
 function buildHero() {
-  const moodFace = [undefined, 'happy', 'angry', 'sad', 'calm'];
-  for (let m = 0; m < 5; m++) {
+  const moodFace = [undefined, 'happy', 'angry', 'sad', 'calm', 'angry'];
+  for (let m = 0; m < 6; m++) {
     HERO[m] = {};
     for (const name in HERO_ANIMS) {
       HERO[m][name] = HERO_ANIMS[name].map(pose => {
@@ -2118,6 +2133,72 @@ function drawFrontierTile(t, X, Y, tx, ty) {
   }
 }
 
+/* ===== the secret dream: rainbow dreamcore ===== */
+const RAINBOW = ['#ff5ca8', '#ff9c48', '#fff078', '#7cf0a8', '#68c8ff', '#b890ff'];
+Object.assign(THEMES, {
+  dream: {
+    sky: ['#ffb8e4', '#ffd8b8', '#fff4b8', '#c8ffd8', '#b8e4ff', '#d8c0ff'], foliage: ['#b890ff', '#ff9ccc', '#ffffff'], trunk: '#c8a8e8',
+    grass: ['#c868d8', '#ff9ccc', '#fff0f8', '#ffffff'], soil: ['#6c3c98', '#a468d0', '#d8a0f0', '#fce0ff'], plat: ['#a050b8', '#ff9ccc', '#fff0f8'], deco: ['#ff5ca8', '#fff078', '#68e8d0'],
+    water: ['rgba(255,150,230,0.5)', '#ffffff', 'rgba(255,220,250,0.85)', 'rgba(140,60,170,0.86)'], particle: 'orbs',
+    paint(x, mask, v) {
+      const Y = 4, [s0, s1, s2, s3] = this.soil;
+      px(x, s1, 0, Y, 16, 16);
+      for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) if ((i + j + v) & 1) px(x, s2, i * 4, Y + j * 4, 4, 4);
+      px(x, s0, 15, Y, 1, 16); px(x, s0, 0, Y + 15, 16, 1); px(x, s3, 0, Y, 1, 16);
+      if (v === 2) { /* a watching eye in the wall */
+        px(x, '#ffffff', 3, Y + 5, 10, 6); px(x, '#ffffff', 5, Y + 4, 6, 8); px(x, RAINBOW[v + 2], 6, Y + 5, 4, 6); px(x, '#201040', 7, Y + 6, 2, 4); px(x, '#ffffff', 7, Y + 6, 1, 1);
+        px(x, s0, 3, Y + 4, 10, 1); px(x, s0, 3, Y + 11, 10, 1);
+      } else if (v === 1 || v === 3) { for (let i = 0; i < 6; i++) px(x, RAINBOW[i], 2 + i * 2, Y + 7 + (i & 1) * 2, 2, 2); }
+      if (mask & 2) { px(x, s0, 0, Y, 2, 16); px(x, '#ffffff', 2, Y, 1, 16); }
+      if (mask & 4) { px(x, s0, 14, Y, 2, 16); px(x, '#00000028', 12, Y, 2, 16); }
+      if (mask & 8) px(x, s0, 0, Y + 13, 16, 3);
+      if (mask & 1) {
+        for (let i = 0; i < 5; i++) px(x, RAINBOW[(i + v) % 6], 0, Y + i, 16, 1);
+        px(x, '#ffffff', 0, Y, 16, 1); px(x, '#8c48b8', 0, Y + 5, 16, 1);
+        for (let i = 2 + v; i < 16; i += 7) { px(x, '#ffffff', i, Y + 6, 1, 3); px(x, '#ffffff', i - 1, Y + 7, 3, 1); }
+        if (mask & 2) x.clearRect(0, Y, 1, 1); if (mask & 4) x.clearRect(15, Y, 1, 1);
+      }
+    },
+    plank(x, mask, v) {
+      px(x, '#6c3c98', 0, 0, 16, 9);
+      for (let i = 0; i < 4; i++) px(x, RAINBOW[(i + v * 2) % 6], i * 4, 0, 4, 7);
+      px(x, '#ffffff', 0, 0, 16, 2); px(x, '#ffffff66', 2 + v * 5, 3, 3, 1); px(x, '#6c3c98', 0, 7, 16, 1);
+      if (mask & 2) x.clearRect(0, 0, 1, 2); if (mask & 4) x.clearRect(15, 0, 1, 2);
+    },
+    crack(x) { px(x, '#6c3c98', 0, 0, 16, 16); px(x, '#ffd0f0', 1, 1, 14, 14); for (let i = 0; i < 6; i++) px(x, RAINBOW[i], 1, 1 + i * 2, 14, 1); for (let k = 0; k < 6; k++) { const a = k * 1.1 + 0.4; for (let d = 1; d < 8; d++) px(x, '#8c48b8', 7 + Math.cos(a) * d, 7 + Math.sin(a) * d); } disc(x, '#ffffff', 7.5, 7.5, 1.6); },
+    spike(x) { for (let i = 0; i < 3; i++) { const h = [12, 15, 10][i], X = i * 5 + 3; for (let j = 0; j < h; j++) { const w = Math.max(1, Math.ceil((j + 1) * 5 / h)), a = X - (w >> 1); px(x, '#3c1868', a - 1, 16 - h + j, w + 2, 1); px(x, RAINBOW[(j >> 1) % 6], a, 16 - h + j, w, 1); px(x, '#ffffff', a + (w >> 1), 16 - h + j, 1, 1); } } },
+    scenery(mk, r) {
+      let x = mk(0.02);
+      /* giant rainbow arcs in the sky */
+      for (const [cx, cy, R] of [[70, 260, 250], [300, 290, 300]]) for (let k = 0; k < 6; k++) { x.globalAlpha = 0.5; x.strokeStyle = RAINBOW[k]; x.lineWidth = 9; x.beginPath(); x.arc(cx, cy, R - k * 9, Math.PI, 0); x.stroke(); } x.globalAlpha = 1;
+      for (let i = 0; i < 60; i++) { x.fillStyle = '#ffffff'; x.globalAlpha = 0.6; x.fillRect(r() * BGW | 0, r() * 120 | 0, 1 + (i % 3 === 0), 1); } x.globalAlpha = 1;
+      x = mk(0.09);
+      /* far off: huge soft eyes floating in the haze, and a sun with a face */
+      for (let i = 0; i < 4; i++) {
+        const X = i * 100 + 30, Y = 30 + (i % 2) * 36, p = new Pix(54, 30);
+        p.ellipse(27, 15, 26, 13, '#ffffff'); p.ellipse(27, 15, 11, 11, RAINBOW[(i * 2 + 1) % 6]); p.ellipse(27, 15, 5, 5, '#3c1868'); p.set(24, 12, '#ffffff'); p.set(25, 12, '#ffffff');
+        p.rect(4, 14, 4, 1, '#c8a0e0'); p.rect(46, 14, 4, 1, '#c8a0e0'); stamp3(x, p.canvas(), X, Y);
+      }
+      haze(x, 'rgba(255,230,255,0.32)');
+      x = mk(0.3);
+      /* hallways of doors that lead nowhere, and checker towers */
+      for (let i = 0; i < 6; i++) {
+        const X = i * 80 + 16 + (r() * 20 | 0), hgt = 70 + (r() * 60 | 0);
+        for (const w of [-BGW, 0, BGW]) {
+          px(x, '#8c58c0', X + w, 200 - hgt, 34, hgt + 60); px(x, '#c898e8', X + w + 2, 202 - hgt, 30, hgt + 60);
+          for (let j = 0; j < hgt; j += 8) for (let k = 0; k < 4; k++) if ((j / 8 + k + i) & 1) px(x, '#e8c4f8', X + w + 3 + k * 7, 203 - hgt + j, 7, 8);
+          px(x, '#3c1868', X + w + 10, 200 - hgt + 14, 14, 26); px(x, RAINBOW[i % 6], X + w + 11, 200 - hgt + 15, 12, 24); px(x, '#ffffff', X + w + 11, 200 - hgt + 15, 12, 2); px(x, '#ffe45c', X + w + 20, 200 - hgt + 28, 2, 2);
+        }
+      }
+      x = mk(0.55);
+      /* floating balloons and spiral staircases */
+      for (let i = 0; i < 7; i++) { const X = i * 60 + 20, Y = 30 + (i * 37) % 90; for (const w of [-BGW, 0, BGW]) { px(x, '#ffffff', X + w + 6, Y + 14, 1, 50); disc(x, RAINBOW[i % 6], X + w + 6, Y + 6, 8); disc(x, '#ffffff', X + w + 3, Y + 3, 2); } }
+      for (let j = 214; j < H + 60; j += 6) px(x, (j / 6 | 0) % 2 ? '#ffd0f0' : '#d8c0ff', 0, j, BGW, 6);
+      px(x, '#ffffff', 0, 214, BGW, 1);
+    }
+  }
+});
+
 /* ===== synth engine: 16-bit style voices, echo bus, sequencer and sound effects ===== */
 const AU = { ctx: null, song: null, songName: null, step: 0, nextTime: 0, mood: 0, timer: null };
 
@@ -2677,6 +2758,28 @@ Object.assign(SONGS, {
       B: { chords: 'Em C G D Em C D G', harm: 'pad', bass: 'R.....R.5.......', arp: '0...2...1...3...', drums: ['k.....k.k.......', '....s.......s...', 'a.a.a.a.a.a.a.a.'], leadInst: 'flute',
         lead: 'E6:4 G6:4 B6:8 | E6:4 G6:4 C7:8 | D6:4 G6:4 B6:8 | D6:4 F#6:4 A6:8 | B6:6 G6:2 E6:8 | C7:6 G6:2 E6:8 | D7:4 A6:4 F#6:4 A6:4 | G6:16' }
     }, form: 'AB' }
+});
+
+/* ===== the secret dream ===== */
+Object.assign(SONGS, {
+  dream: { name: 'Lullaby for a Hallway', bpm: 72, spb: 16, inst: { lead: 'glass', harm: 'pad', bass: 'tri', arp: 'bell' },
+    sections: {
+      A: { chords: 'C Am F G C Am F G', harm: 'pad', bass: 'R.......5.......', arp: '0.1.2.3.2.1.2.1.', drums: ['k...............', '........c.......', 'a...a...a...a...'],
+        lead: 'E6:4 G6:4 C7:8 | E7:6 D7:2 C7:4 A6:4 | A6:4 C7:4 F7:8 | D7:4 B6:4 G6:8 | E6:4 G6:4 C7:6 D7:2 | E7:4 C7:4 A6:4 E6:4 | F6:4 A6:4 C7:4 F7:4 | G6:12 r:4' },
+      B: { chords: 'Dm Bb F C Dm Bb A A', harm: 'pad', bass: 'R.....R.5.......', arp: '0.2.1.3.0.2.1.3.', drums: ['k.......k.......', '....c.......c...', 'a.a.a.a.a.a.a.a.'], leadInst: 'choir',
+        lead: 'D6:8 F6:4 A6:4 | A#5:8 D6:4 F6:4 | A5:8 C6:4 F6:4 | G6:8 E6:8 | D6:6 F6:2 A6:8 | D7:8 A#6:4 F6:4 | E6:4 A6:4 C#7:8 | A6:12 r:4' },
+      C: { chords: 'F Fm C Cm Bb Eb G G', harm: 'off', bass: 'R...............', arp: '0...1...2...1...', drums: ['k...............', '................', '........a.......'], leadInst: 'bell',
+        lead: 'A6:8 r:8 | G#6:8 r:8 | G6:8 r:8 | G6:4 D#6:4 r:8 | F6:8 D6:8 | G6:8 B5:8 | D7:4 B6:4 G6:8 | B6:16' }
+    }, form: 'ABAC' },
+  boss4: { name: 'Her Reflection', bpm: 156, spb: 16, inst: { lead: 'brass', harm: 'stab', bass: 'fmbass', arp: 'chip' },
+    sections: {
+      A: { chords: 'Am Am F E Am Am Dm E', harm: 'stab', bass: 'RR.RR.8.RR.RR.5.', arp: '0.1.0.2.0.1.0.3.', drums: ['k.k...k.k.k...k.', '....s.......s...', 'rhrhrhrhrhrhrhrh'],
+        lead: 'A5:2 A5:2 C6:2 E6:2 A6:4 G6:2 E6:2 | A5:2 A5:2 C6:2 E6:2 A6:4 B6:2 C7:2 | F6:2 F6:2 A6:2 C7:2 F7:4 E7:2 C7:2 | E6:2 G#6:2 B6:2 E7:2 B6:4 G#6:4 | A5:2 C6:2 E6:2 A6:2 C7:2 A6:2 E6:2 C6:2 | A6:4 G6:2 E6:2 A6:4 C7:4 | D6:2 F6:2 A6:2 D7:2 A6:2 F6:2 D6:2 F6:2 | E6:2 G#6:2 B6:2 E7:2 G#6:4 E6:4' },
+      B: { chords: 'F G Am Am F G E E', harm: 'pad', bass: 'R.R.R.R.5.5.8.8.', arp: '0123012301230123', drums: ['k...k..kk...k...', '....s.......s.ss', 'h.h.h.h.h.h.h.o.', 'x...............'], leadInst: 'pulse',
+        lead: 'C7:4 A6:4 F6:8 | D7:4 B6:4 G6:8 | E7:4 C7:4 A6:8 | A6:2 C7:2 E7:2 A6:2 E7:4 C7:4 | C7:4 A6:4 F6:4 A6:4 | D7:4 B6:4 G6:4 B6:4 | B6:2 E7:2 G#6:2 B6:2 G#6:4 E6:4 | E7:16' },
+      C: { chords: 'Dm Dm Bb Bb C C E E', harm: 'pad', bass: 'R.......R.......', arp: '0.0.1.1.2.2.3.3.', drums: ['k...............', '........s.......', 'r...r...r...r...', 'g...............'], leadInst: 'choir',
+        lead: 'D6:16 | F6:8 A6:8 | A#6:16 | D7:8 F6:8 | C7:2 E6:2 G6:2 C7:2 E6:2 G6:2 C7:2 G6:2 | C7:16 | E6:2 G#6:2 B6:2 E7:2 G#6:2 B6:2 E7:2 B6:2 | G#6:16' }
+    }, form: 'ABAC' }
 });
 
 /* ===== input: keyboard, gamepad (with rumble) and touch ===== */
@@ -3245,7 +3348,7 @@ LEVELS.push(
     } }
 );
 LEVELS.forEach((l, i) => { l.land = i < 5 ? 0 : 1; });
-const stageLabel = i => (LEVELS[i].land + 1) + '-' + (i % 5 + 1);
+const stageLabel = i => LEVELS[i].secret ? '?-?' : (LEVELS[i].land + 1) + '-' + (i % 5 + 1);
 const LANDS = [{ name: 'PRISMA ISLES', music: 'map' }, { name: 'THE WONDER REACHES', music: 'map2' }];
 /* anyone who already cleared the keep gets the new road straight away */
 if (SAVE.cleared.castle && SAVE.unlocked < 5) SAVE.unlocked = 5;
@@ -3415,6 +3518,56 @@ LEVELS.push(
 LEVELS.forEach((l, i) => { l.land = Math.floor(i / 5); });
 LANDS.push({ name: 'THE STARFALL FRONTIER', music: 'map3' });
 if (SAVE.cleared.citadel && SAVE.unlocked < 10) SAVE.unlocked = 10;
+
+/* ===== the secret level: a dream that is a little too long. no signs, no hints. ===== */
+const MAIN_COUNT = 15;
+LEVELS.push({ id: 'dream', name: 'THE HALLWAY THAT KEEPS GOING', theme: 'dream', music: 'dream', focus: 0, secret: true,
+  build() {
+    const L = builder3(448, 15);
+    L.ground(0, 30, 12);
+    L.gems(7, 10, 5, 1, 2); L.crystal(9, 10); L.enemy('mope', 16, 12); L.enemy('echo', 23, 12);
+    /* rainbow stepping stones */
+    [[32, 11], [37, 9], [42, 7], [47, 9], [52, 11], [57, 9], [61, 11]].forEach(([x, y]) => { L.plat(x, y, 3); L.gems(x, y - 2, 3); });
+    L.wisp(43, 4); L.enemy('prism', 47, 6);
+    /* the first hall */
+    L.ground(65, 112, 12); L.checkpoint(66, 12); L.crystal(70, 10); L.enemy('echo', 75, 12); L.enemy('prism', 82, 8);
+    L.crystal(86, 10); L.gate('bramble', 90, 12); L.enemy('echo', 98, 12); L.enemy('mope', 104, 12); L.gems(94, 10, 6, 1, 2);
+    /* pink and teal */
+    L.star(110, 12); L.teal(113, 12, 3); L.gems(113, 10, 3);
+    L.ground(117, 121, 12); L.star(118, 12);
+    L.pink(122, 12, 3); L.gems(122, 10, 3);
+    L.ground(126, 134, 12); L.checkpoint(127, 12); L.crystal(130, 10); L.enemy('bot', 132, 12);
+    /* mirrors */
+    L.mirror(136, 11, 2, 4); L.mirror(140, 10, 2, 2); L.mirror(144, 10, 2, 3); L.mirror(147, 11, 2, 1);
+    L.gems(136, 9, 2); L.gems(140, 8, 2); L.gems(144, 8, 2); L.wisp(142, 5);
+    L.ground(150, 172, 12); L.checkpoint(151, 12); L.crystal(155, 10); L.enemy('echo', 160, 12); L.enemy('prism', 165, 8); L.heart(168, 10);
+    /* ink steps */
+    L.ink(174, 11, 3, 0); L.ink(179, 10, 3, 1); L.ink(184, 11, 3, 0); L.gems(174, 9, 3); L.gems(179, 8, 3); L.gems(184, 9, 3);
+    L.ground(190, 202, 12); L.checkpoint(191, 12); L.crystal(194, 10); L.enemy('moonling', 198, 12);
+    /* crumbling rainbow bridge */
+    L.crumble(204, 11, 3); L.crumble(209, 10, 3); L.crumble(214, 9, 3); L.crumble(219, 10, 3); L.gems(209, 8, 3); L.gems(214, 7, 3); L.wisp(214, 5); L.enemy('ufo', 212, 5);
+    L.ground(224, 262, 12); L.checkpoint(225, 12); L.crystal(228, 10);
+    L.bud(231, 12, [[228, 9, 3], [232, 6, 3]]); L.wisp(233, 3);
+    L.enemy('echo', 238, 12); L.crystal(243, 10); L.gate('flame', 248, 12); L.enemy('moonling', 254, 12); L.gems(252, 10, 5, 1, 2);
+    /* a ferry across a gap */
+    L.mover(264, 11, 3, 7, 0, 280); L.gems(265, 9, 6, 1, 1);
+    L.ground(276, 316, 10); L.checkpoint(277, 10); L.crystal(280, 8); L.enemy('bot', 284, 10);
+    L.clear(290, 11, 9, 2); L.fill(290, 13, 9, 2, 1); L.crack(293, 10, 4, 1); L.plat(293, 11, 2); L.shade = [[290, 10, 9, 3]]; L.wisp(298, 12);
+    L.enemy('prism', 304, 6); L.enemy('echo', 310, 10); L.gems(300, 8, 6, 1, 2);
+    /* the echo hall */
+    L.ground(316, 362, 12); L.checkpoint(318, 12); L.crystal(322, 10); L.spikes(326, 11, 3); L.spikes(334, 11, 2);
+    L.pad(329, 12, 2); L.plat(331, 6, 4); L.gems(331, 4, 4); L.enemy('echo', 338, 12); L.crystal(342, 10); L.gate('grumble', 346, 12); L.enemy('bot', 352, 12); L.enemy('prism', 356, 7); L.heart(358, 10);
+    /* the long windy gap */
+    L.wind(364, 0, 22, 13, 1); L.plat(366, 11, 3); L.plat(373, 10, 3); L.plat(380, 11, 3); L.plat(386, 11, 3); L.gems(386, 9, 3); L.gems(366, 9, 3); L.gems(373, 8, 3); L.gems(380, 9, 3); L.enemy('ufo', 376, 6);
+    /* the last hall before her */
+    L.ground(390, 448, 12); L.checkpoint(392, 12); L.crystal(396, 10); L.enemy('echo', 400, 12); L.gems(398, 10, 6, 1, 2);
+    L.heart(408, 10); L.crystal(412, 10); L.checkpoint(414, 12);
+    L.block(443, 0, 2, 12);
+    L.add('arena', 421, 12, { left: 418, right: 442, boss: 'witch' });
+    L.start = { x: 2, y: 12 };
+    return L;
+  } });
+LEVELS[15].land = 3;
 
 /* ===== gameplay: world, Mira, moods, enemies, puzzles ===== */
 let WD = null; /* the active world */
@@ -4253,6 +4406,7 @@ function startBoss() {
   sfx('boss'); shake(8); rumble(1, 1, 500);
   if (A.boss === 'baron') return startBaron(ax);
   if (A.boss === 'nulla') return startNulla(ax);
+  if (A.boss === 'witch') return startWitch(ax);
   WD.boss = { kind: 'queen', ax, x: ax + 280, y: -50, phase: WD.bossPhase || 0, hp: BOSS_HP, state: 'intro', t: 0, inv: 0, soak: 0, atk: 90, flash: 0, face: -1, lastId: -1, ph: 0 };
   AU.play('boss');
 }
@@ -4291,6 +4445,7 @@ function bossShot(s) {
   const B = WD.boss;
   if (B && B.kind === 'baron') return baronShot(s);
   if (B && B.kind === 'nulla') return nullaShot(s);
+  if (B && B.kind === 'witch') return witchShot(s);
   if (!B || B.state === 'defeated' || !overlap(s, bossBox(B))) return;
   const m = s.k === 'fire' ? 2 : s.k === 'tear' ? 3 : 0;
   if (B.state === 'fight' && B.phase < 4 && VEILS[B.phase].mood === m) bossHit(); else bossDeflect();
@@ -4300,6 +4455,7 @@ function bossRain(area) {
   const B = WD.boss;
   if (B.kind === 'baron') return baronRain(area);
   if (B.kind === 'nulla') return nullaRain(area);
+  if (B.kind === 'witch') return;
   if (!bossOpen(B) || VEILS[B.phase].mood !== 3 || !overlap(area, bossBox(B))) return;
   if (WD.t % 6 === 0) burst(B.x + rand(-16, 16), B.y + rand(-10, 20), '#e8f4ff', 3, 0.8, { g: -0.06 });
   if (++B.soak >= 45) bossHit();
@@ -4308,6 +4464,7 @@ function bossStrike(hit, isTwirl, id) {
   const B = WD.boss;
   if (B.kind === 'baron') return baronStrike(hit, isTwirl, id);
   if (B.kind === 'nulla') return nullaStrike(hit, isTwirl, id);
+  if (B.kind === 'witch') return witchStrike(hit, isTwirl, id);
   if (!bossOpen(B) || !overlap(hit, bossBox(B))) return;
   if (isTwirl && VEILS[B.phase].mood === 1) bossHit(); else if (B.lastId !== id) { B.lastId = id; bossDeflect(); }
 }
@@ -4315,6 +4472,7 @@ function bossLull(x, y, r, id) {
   const B = WD.boss;
   if (B.kind === 'baron') return baronLull(x, y, r, id);
   if (B.kind === 'nulla') return nullaLull(x, y, r, id);
+  if (B.kind === 'witch') return witchLull(x, y, r, id);
   if (!bossOpen(B) || !circleHits(x, y, r, bossBox(B))) return;
   if (VEILS[B.phase].mood === 4) bossHit(); else if (B.lastId !== id) { B.lastId = id; bossDeflect(); }
 }
@@ -4349,6 +4507,7 @@ function updateBoss() {
   const B = WD.boss, p = WD.p;
   if (B.kind === 'baron') return updateBaron();
   if (B.kind === 'nulla') return updateNulla();
+  if (B.kind === 'witch') return updateWitch();
   B.t++; if (B.inv > 0) B.inv--; if (B.flash > 0) B.flash--;
   if (B.soak > 0 && p.mood !== 3) B.soak--;
   const mid = B.ax + 192;
@@ -4397,6 +4556,7 @@ function drawBoss(camX, camY) {
   if (!B) return;
   if (B.kind === 'baron') return drawBaron(camX, camY);
   if (B.kind === 'nulla') return drawNulla(camX, camY);
+  if (B.kind === 'witch') return drawWitch(camX, camY);
   const freed = B.state === 'defeated' && B.t > 150;
   const veil = freed ? 'free' : VEILS[Math.min(B.phase, 3)].id;
   const f = SPR.boss[veil][(WD.t / 8 | 0) % 6][0];
@@ -4834,6 +4994,170 @@ function drawNulla(camX, camY) {
   }
 }
 
+/* ===== the dream witch: an evil clone of Mira. no words, no hints. hit her with anything. ===== */
+const WITCH_HP = 12, RAINBOW_SHOT = ['#ff5ca8', '#ff9c48', '#fff078', '#7cf0a8', '#68c8ff', '#b890ff'];
+const witchPhaseFor = hp => hp > 8 ? 0 : hp > 4 ? 1 : 2;
+const witchFloor = () => WD.arena.ty * T;
+const witchBox = B => ({ x: B.x - 13, y: B.y - 52, w: 26, h: 52 });
+function startWitch(ax) {
+  const done = WD.bossPhase || 0;
+  WD.boss = { kind: 'witch', ax, x: ax + 300, y: -120, hp: WITCH_HP - done * 4, phase: done, state: 'intro', t: 0, inv: 0, atk: 80, flash: 0, face: -1, ph: 0, alpha: 1, lastId: -1, act: null, at: 0, nact: 0, vx: 0, freeze: 0, last: '' };
+  AU.play('boss4');
+}
+function witchHit(dmg = 1) {
+  const B = WD.boss;
+  if (!B || B.state === 'defeated' || B.state === 'intro' || B.state === 'shift' || B.inv > 0 || B.alpha < 0.7) return false;
+  B.hp -= dmg; B.inv = 46; B.flash = 22; B.act = null; B.at = 0; B.vx = 0;
+  sfx('boss'); sfx('hit'); shake(5); rumble(0.7, 0.8, 200); WD.freeze = 5;
+  burst(B.x, B.y - 30, '#ff8ccf', 22, 3.6, { type: 'star', g: 0.03 }); ring(B.x, B.y - 30, '#ffffff', 50, 20);
+  if (B.hp <= 0) { WD.shots = []; B.state = 'defeated'; B.t = 0; WD.bossPhase = 0; AU.play(null); sfx('rumbleDown'); return true; }
+  const ph = witchPhaseFor(B.hp);
+  if (ph > B.phase) {
+    B.phase = ph; WD.bossPhase = ph; WD.shots = []; B.state = 'shift'; B.t = 0;
+    WD.ents.push({ k: 'heartDrop', x: B.x - 8, y: B.y - 60, w: 16, h: 15, vx: 0, vy: -2, t: 0, flash: 0, gone: false, arena: true });
+  } else { B.state = 'hurt'; B.t = 0; B.vx = (WD.p.x > B.x ? -1 : 1) * 2.4; }
+  return true;
+}
+function witchShot(s) {
+  const B = WD.boss;
+  if (B.state === 'defeated' || !overlap(s, witchBox(B))) return;
+  s.life = 0; witchHit(1);
+}
+function witchStrike(hit, isTwirl, id) {
+  const B = WD.boss;
+  if (B.state === 'defeated' || !overlap(hit, witchBox(B)) || B.lastId === id) return;
+  B.lastId = id; witchHit(1);
+}
+function witchLull(x, y, r, id) {
+  const B = WD.boss;
+  if (B.state === 'defeated' || !circleHits(x, y, r, witchBox(B)) || B.lastId === id) return;
+  B.lastId = id; if (witchHit(1)) { B.freeze = 70; }
+}
+function witchOrb(x, y, vx, vy, extra) {
+  WD.shots.push(Object.assign({ hostile: true, k: 'orb', x: x - 4, y: y - 4, w: 8, h: 8, vx, vy, life: 260, id: 0, c: RAINBOW_SHOT[(WD.t >> 1) % 6] }, extra));
+}
+function witchPick(B) {
+  const list = [['fan', 'dash', 'rain'], ['fan', 'blink', 'dash', 'rain'], ['blink', 'dash', 'fanrain', 'blink', 'fan']][B.phase];
+  let a; do a = list[Math.random() * list.length | 0]; while (a === B.last && list.length > 1);
+  B.last = a; return a;
+}
+function updateWitch() {
+  const B = WD.boss, p = WD.p, floor = witchFloor(), ax = B.ax, mid = ax + 184, minX = ax + 22, maxX = ax + 346;
+  B.t++; if (B.inv > 0) B.inv--; if (B.flash > 0) B.flash--;
+  for (const e of WD.ents) if (e.arena && e.k === 'crystal' && e.respawn > 150) e.respawn = 150;
+  const slow = p.mood === 4 ? 0.5 : 1;
+  const trail = () => { if (WD.t % 2 === 0) WD.parts.push({ type: 'dot', x: B.x + rand(-6, 6), y: B.y - rand(4, 44), vx: -B.face * 0.4, vy: rand(-0.3, 0.3), life: 22, c: RAINBOW_SHOT[(WD.t >> 1) % 6], s: 3, g: 0 }); };
+  if (B.state === 'intro') {
+    B.y = lerp(B.y, floor, 0.045); B.x = lerp(B.x, mid + 80, 0.02); B.face = -1; trail();
+    if (B.t >= 130 && Math.abs(B.y - floor) < 2) { B.y = floor; B.state = 'fight'; B.t = 0; B.atk = 70; sfx('boss'); }
+    return;
+  }
+  if (B.state === 'defeated') {
+    B.y = lerp(B.y, floor, 0.1); B.vx = 0;
+    if (B.t % 5 === 0 && B.t < 150) { burst(B.x + rand(-26, 26), B.y - rand(0, 70), RAINBOW_SHOT[(B.t / 5 | 0) % 6], 16, 3.4, { type: 'star', g: 0.04 }); shake(3); sfx(B.t % 15 === 0 ? 'breakk' : 'gem'); }
+    if (B.t === 150) { WD.flash = { c: '#ffffff', t: 40 }; sfx('wisp'); rumble(0.6, 1, 600); }
+    if (B.t > 150 && B.t % 3 === 0) WD.parts.push({ type: 'star', x: B.x + rand(-20, 20), y: B.y - rand(0, 80), vx: rand(-0.4, 0.4), vy: -rand(0.5, 1.6), life: 50, c: RAINBOW_SHOT[B.t % 6], s: 3, g: 0 });
+    if (B.t === 330) finishLevel();
+    return;
+  }
+  if (B.state === 'shift') {
+    B.x = lerp(B.x, mid, 0.05); B.vx = 0;
+    if (B.t % 3 === 0) burst(B.x + rand(-30, 30), B.y - rand(0, 60), RAINBOW_SHOT[(B.t / 3 | 0) % 6], 3, 1.5, { g: 0 });
+    if (B.t >= 100) { B.state = 'fight'; B.t = 0; B.atk = 60; B.act = null; sfx('boss'); }
+    return;
+  }
+  if (B.state === 'hurt') {
+    B.x = clamp(B.x + B.vx, minX, maxX); B.vx *= 0.9;
+    if (B.t >= 26) { B.state = 'fight'; B.t = 0; B.atk = 40 + (2 - B.phase) * 15; }
+    return;
+  }
+  /* fighting */
+  B.face = p.x > B.x ? 1 : -1;
+  if (B.freeze > 0) { B.freeze -= slow; if (B.t % 8 === 0) floatText(B.x + rand(-14, 14), B.y - 60, 'ZZZ', '#d4ffe8'); contact(); return; }
+  if (!B.act) {
+    /* walk about while waiting */
+    const want = clamp(p.x + 5 + (B.phase === 0 ? -B.face * 110 : -B.face * 70), minX, maxX);
+    const d = want - B.x; B.x += clamp(d, -0.9, 0.9) * slow * (Math.abs(d) > 6 ? 1 : 0);
+    B.alpha = Math.min(1, B.alpha + 0.1);
+    B.atk -= slow;
+    if (B.atk <= 0) { B.act = witchPick(B); B.at = 0; B.nact++; B.dir = B.face; sfx('warn'); }
+    contact(); return;
+  }
+  B.at += slow;
+  const a = B.act, ph = B.phase;
+  if (a === 'fan' || a === 'fanrain') {
+    if (B.at === 24 || (B.at > 24 && Math.floor(B.at) === 24)) {
+      const cx = B.x + B.face * 16, cy = B.y - 38, ang = Math.atan2(p.y + 13 - cy, p.x + 5 - cx), n = 3 + ph * 2;
+      for (let i = 0; i < n; i++) { const q = ang + (i - (n - 1) / 2) * 0.22; witchOrb(cx, cy, Math.cos(q) * 2.3, Math.sin(q) * 2.3, { c: RAINBOW_SHOT[i % 6] }); }
+      sfx('zap');
+    }
+    if (a === 'fanrain' && Math.floor(B.at) === 40) for (let i = 0; i < 7; i++) witchOrb(ax + 20 + Math.random() * 330, -10 - i * 22, 0, 1.2, { grav: 0.03, c: RAINBOW_SHOT[i % 6], life: 300 });
+    if (B.at > 62) { B.act = null; B.atk = [100, 80, 64][ph]; }
+  } else if (a === 'rain') {
+    if (Math.floor(B.at) === 20) for (let i = 0; i < 6 + ph * 2; i++) witchOrb(i === 0 ? p.x + 5 : ax + 20 + Math.random() * 330, -10 - i * 24, 0, 1.2, { grav: 0.03, c: RAINBOW_SHOT[i % 6], life: 300 });
+    if (B.at > 60) { B.act = null; B.atk = [100, 80, 64][ph]; }
+  } else if (a === 'dash') {
+    if (B.at < 40) { B.dir = B.face; if (B.at % 8 < 4) B.flash = Math.max(B.flash, 2); }
+    else {
+      B.x += B.dir * (4.2 + ph * 0.5) * slow; trail();
+      if (B.x < minX || B.x > maxX) { B.x = clamp(B.x, minX, maxX); B.act = null; B.atk = [90, 70, 56][ph]; shake(3); }
+    }
+  } else if (a === 'blink') {
+    if (B.at < 18) B.alpha = Math.max(0, 1 - B.at / 18);
+    else if (B.at === 18 || Math.floor(B.at) === 18) { B.x = clamp(p.x + 5 + (Math.random() < 0.5 ? -1 : 1) * 46, minX, maxX); burst(B.x, B.y - 30, '#ffffff', 12, 2, { type: 'star', g: 0 }); }
+    else if (B.at < 36) B.alpha = Math.min(1, (B.at - 18) / 14);
+    else if (B.at < 62) { B.alpha = 1; B.face = p.x > B.x ? 1 : -1; }
+    else if (B.at < 72) { /* the swing */
+      if (Math.floor(B.at) === 62) { sfx('zap'); ring(B.x, B.y - 26, '#ff5ca8', 40, 10); }
+      if (!p.dead && p.inv <= 0 && circleHits(B.x, B.y - 26, 36, p)) hurtPlayer(B.x);
+    } else { B.act = null; B.atk = [90, 70, 54][ph]; }
+  }
+  contact();
+  function contact() {
+    if (p.dead || B.alpha < 0.7) return;
+    const dashing = B.act === 'dash' && B.at >= 40, box = witchBox(B);
+    if (!overlap(p, box)) return;
+    if (p.pound && p.vy > 0) { if (witchHit(2)) { p.pound = 0; p.vy = -5; } return; }
+    if (p.vy > 0.4 && p.y + p.h - box.y < 22) { if (witchHit(1)) { p.vy = -5.2; p.airT = 0; sfx('stomp'); p.inv = Math.max(p.inv, 12); } else p.vy = -4; return; }
+    if (B.inv > 0 && !dashing) return;
+    if (!(p.atkKind === 'twirl' && p.atk > 0)) hurtPlayer(B.x);
+  }
+}
+function drawWitch(camX, camY) {
+  const B = WD.boss, floor = witchFloor();
+  const t = WD.t;
+  let anim = 'idle';
+  if (B.state === 'hurt' || (B.state === 'defeated')) anim = 'hurt';
+  else if (B.state === 'intro') anim = 'fall';
+  else if (B.act === 'dash' && B.at >= 40) anim = 'run';
+  else if (B.act === 'fan' || B.act === 'fanrain' || B.act === 'rain' || (B.act === 'blink' && B.at >= 36)) anim = 'swing';
+  else if (!B.act && B.state === 'fight' && B.freeze <= 0 && Math.abs((B.wantMove || 0)) > 0) anim = 'run';
+  const set = HERO[5][anim] || HERO[5].idle, fr = set[(t / (anim === 'run' ? 5 : 13) | 0) % set.length];
+  const flip = B.face < 0 ? 1 : 0, cv = fr[flip];
+  const X = Math.round(B.x - 48 - camX), Y = Math.round(B.y - 90 - camY);
+  let al = B.alpha;
+  if (B.state === 'defeated' && B.t > 150) al = Math.max(0, 1 - (B.t - 150) / 70);
+  if (al <= 0.02) return;
+  /* a rainbow aura that grows with her phase */
+  g.globalAlpha = 0.14 * al + Math.sin(t * 0.1) * 0.03;
+  for (let k = 0; k < 6; k++) { g.fillStyle = RAINBOW_SHOT[k]; g.beginPath(); g.arc(X + 48, Y + 56, 54 - k * 4 + B.phase * 3, 0, 7); g.fill(); }
+  g.globalAlpha = al;
+  const shake = B.state === 'defeated' && B.t < 150 ? Math.round(rand(-2, 2)) : 0;
+  g.drawImage(cv, X + shake, Y, 96, 96);
+  if (B.flash > 0 && B.flash % 4 < 2) g.drawImage(silhouette(cv), X + shake, Y, 96, 96);
+  g.globalAlpha = 1;
+  if (B.act === 'dash' && B.at < 40 && (t >> 2) % 2) text('!', X + 48, Y - 6, '#ff5ca8', { align: 'center', outline: OUT });
+  if (B.act === 'blink' && B.at >= 36 && B.at < 62) { const r = (B.at - 36) / 26 * 36; g.strokeStyle = '#ff5ca8'; g.lineWidth = 2; g.beginPath(); g.arc(X + 48, Y + 64, r, 0, 7); g.stroke(); }
+  if (B.state !== 'defeated') {
+    let x = W - 8;
+    for (let h = WITCH_HP - 1; h >= 0; h--) {
+      x -= 5; g.fillStyle = '#1a0c2c'; g.fillRect(x - 1, 31, 5, 7);
+      g.fillStyle = h < B.hp ? RAINBOW_SHOT[h % 6] : '#48405c'; g.fillRect(x, 32, 3, 5);
+      if (h % 4 === 0) x -= 2;
+    }
+  }
+}
+
 /* ===== drawing the world and the HUD ===== */
 const ICONS = [];
 function buildIcons() {
@@ -4869,7 +5193,8 @@ const BARRIER = {
   library: { stem: ['#8c2c3c', '#d84c54'], edge: '#ff9484', spine: '#fffaf0', bud: ['#3c70b8', '#78a8e8', '#f0b030', '#ffffff'] },
   neon: { stem: ['#3c1470', '#9c28c0'], edge: '#ff5cf0', spine: '#48f0ff', bud: ['#a82068', '#ff4cb0', '#fff060', '#ffffff'] },
   space: { stem: ['#2c1c58', '#5c2c9c'], edge: '#9c58d8', spine: '#78f0ff', bud: ['#5c2c9c', '#9c58d8', '#e0a8ff', '#ffffff'] },
-  mirror: { stem: ['#6c68a8', '#b0a0e8'], edge: '#f4ecff', spine: '#ffd860', bud: ['#7c9cd8', '#a8d8f0', '#ffffff', '#ffffff'] }
+  mirror: { stem: ['#6c68a8', '#b0a0e8'], edge: '#f4ecff', spine: '#ffd860', bud: ['#7c9cd8', '#a8d8f0', '#ffffff', '#ffffff'] },
+  dream: { stem: ['#6c3c98', '#c868d8'], edge: '#ffffff', spine: '#fff078', bud: ['#a0107c', '#ff5ca8', '#ffd0f0', '#ffffff'] }
 };
 function brambleSprite(theme) {
   const key = theme === 'frost' || BARRIER[theme] ? theme : 'def';
@@ -4919,6 +5244,7 @@ function drawAmbient(theme) {
     else if (type === 'scrap') { g.fillStyle = ['#fffaf0', '#f0d8b0', '#e8707c', '#6c98d8'][i % 4]; const w = Math.sin(t * 3) > 0; g.fillRect(x, y, w ? 4 : 3, w ? 3 : 4); g.fillStyle = 'rgba(120,80,60,0.4)'; g.fillRect(x + 1, y + (w ? 3 : 4), 3, 1); }
     else if (type === 'rain') { if (i < 26) { const X = (((a.x - SCENE.t * 1.3 - cam * 0.6) % (W + 16)) + W + 16) % (W + 16) - 8, Y = (a.y * 2 + SCENE.t * (5 + a.s * 3)) % (H + 20) - 10; g.fillStyle = i % 3 ? 'rgba(160,200,255,0.55)' : 'rgba(255,120,220,0.5)'; g.fillRect(Math.round(X), Math.round(Y), 1, 6); g.fillRect(Math.round(X) - 1, Math.round(Y) + 5, 1, 2); } }
     else if (type === 'stardust') { x = ((a.x - SCENE.t * (0.12 + a.s * 0.25) - cam * (0.2 + a.s * 0.3)) % (W + 16) + W + 16) % (W + 16) - 8; y = a.y + Math.sin(t) * 6; g.globalAlpha = 0.5 + Math.sin(t * 5) * 0.4; g.fillStyle = ['#ffffff', '#a8e0ff', '#ffd860', '#ff78c8'][i % 4]; g.fillRect(Math.round(x), Math.round(y), 1 + (i % 3 === 0 ? 1 : 0), 1 + (i % 3 === 0 ? 1 : 0)); if (i % 7 === 0) { g.fillRect(Math.round(x) - 2, Math.round(y), 5, 1); g.fillRect(Math.round(x), Math.round(y) - 2, 1, 5); } g.globalAlpha = 1; }
+    else if (type === 'orbs') { x = ((a.x + Math.sin(t * 0.7 + i) * 14 - cam * (0.25 + a.s * 0.5)) % (W + 16) + W + 16) % (W + 16) - 8; y = H - ((a.y * 1.4 + SCENE.t * (0.25 + a.s * 0.5)) % (H + 20)) + 8; g.globalAlpha = 0.55; g.fillStyle = RAINBOW[i % 6]; const rr = 2 + (i % 3); g.fillRect(Math.round(x) - 1, Math.round(y), rr + 2, rr); g.fillRect(Math.round(x), Math.round(y) - 1, rr, rr + 2); g.fillStyle = '#ffffff'; g.fillRect(Math.round(x), Math.round(y), 1, 1); g.globalAlpha = 1; }
     else if (type === 'glint') { x = ((a.x - cam * (0.3 + a.s * 0.4)) % (W + 16) + W + 16) % (W + 16) - 8; y = (a.y + SCENE.t * 0.12 * (0.4 + a.s)) % H; if (Math.sin(t * 4 + i) > 0.55) { g.fillStyle = ['#ffffff', '#ffd0e8', '#c8f4ff'][i % 3]; g.fillRect(Math.round(x) - 2, Math.round(y), 5, 1); g.fillRect(Math.round(x), Math.round(y) - 2, 1, 5); } }
     else if (type === 'steam') { if (i < 14) { y = H - ((a.y + SCENE.t * (0.3 + a.s * 0.4)) % (H + 20)); x = a.x + Math.sin(t) * 10 - cam * (0.5 + a.s * 0.5); x = ((x % (W + 16)) + W + 16) % (W + 16) - 8; const s = 3 + (i % 4); g.fillStyle = 'rgba(255,236,224,0.2)'; g.fillRect(Math.round(x), Math.round(y), s * 2, s); g.fillRect(Math.round(x) + 2, Math.round(y) - 2, s, s + 4); } else if (i < 22 && Math.sin(t * 6 + i) > 0.7) { g.fillStyle = '#ffd860'; g.fillRect(x, y, 1, 1); g.fillRect(x - 1, y, 3, 1); } }
     else { const freed = WD && WD.boss && WD.boss.state === 'defeated' && WD.boss.t > 150; g.fillStyle = freed ? ['#ff5c9c', '#ffc928', '#3c9cff', '#3fd9a0'][i % 4] : (i % 2 ? '#8c84a0' : '#b8b0c8'); g.fillRect(x, y, 2, 2); }
@@ -5186,6 +5512,7 @@ function drawShots(camX, camY) {
         let x = X + 8;
         for (let y = 0; y < s.h - camY; y += 6) { const nx = X + 8 + Math.round(rand(-6, 6)); for (const [wd, c] of [[8, '#6878f8'], [4, '#c8e0ff'], [2, '#ffffff']]) { g.strokeStyle = c; g.lineWidth = wd; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, y + 6); g.stroke(); } x = nx; }
       }
+    } else if (s.k === 'orb') { disc(X + 4, Y + 4, 7 + w, OUT); disc(X + 4, Y + 4, 5.5, s.c || '#ff5ca8'); disc(X + 4, Y + 4, 3, '#ffffff'); g.fillStyle = '#ffffff'; g.fillRect(X + 1, Y + 1, 2, 2);
     } else if (s.k === 'seed') {
       if (s.y < camY) { if ((WD.t >> 3) % 2) text('!', X + 2, 40, '#c8ff88', { outline: OUT }); }
       disc(X + 4, Y + 6, 6, OUT); disc(X + 4, Y + 6, 5, '#4c8048'); g.fillStyle = '#c8f090'; g.fillRect(X + 2, Y + 3, 3, 3); g.fillStyle = '#e8d8a0'; g.fillRect(X + 3, Y - 2, 2, 4); g.fillRect(X - 3, Y + 5, 3, 2); g.fillRect(X + 9, Y + 5, 3, 2);
@@ -5236,7 +5563,7 @@ function drawWorld() {
     if (e.gone || !e.enemy) continue;
     const X = Math.round(e.x - camX), Y = Math.round(e.y - camY);
     if (X > W + 40 || X < -60) continue;
-    let set = SPR[e.k]; if (e.k === 'mope') set = set[WD.theme];
+    let set = SPR[e.k]; if (e.k === 'mope') set = set[WD.theme] || set.meadow;
     const rate = e.sleep > 0 ? 26 : ['buzz', 'bat', 'moth', 'drone', 'scarab', 'ashbird', 'bookbat', 'ufo'].includes(e.k) ? 4 : 9;
     let fr = ((WD.t + e.t) / rate | 0) % set.length;
     if (ENEMY[e.k].ai === 'hop') fr = e.ground ? ((e.timer || 0) > 45 ? 1 : 0) : 2;
@@ -5332,18 +5659,19 @@ function setScene(name, opts = {}) {
   if (name === 'map') {
     WD = null; AU.setMood(0);
     /* default cursor: the newest stage, or the first one not yet cleared on the second land */
-    let next = Math.min(SAVE.unlocked, LEVELS.length - 1);
+    let next = Math.min(SAVE.unlocked, MAIN_COUNT - 1);
     if (next >= 5) { const base = Math.floor(next / 5) * 5, i = LEVELS.findIndex((l, n) => n >= base && n <= next && !SAVE.cleared[l.id]); if (i >= 0) next = i; }
     SCENE.mapSel = opts.sel !== undefined ? opts.sel : next;
     SCENE.mapPos = opts.from !== undefined && LEVELS[opts.from].land === LEVELS[SCENE.mapSel].land ? opts.from : SCENE.mapSel;
     AU.play(LANDS[LEVELS[SCENE.mapSel].land].music);
   }
-  if (name === 'ending') { SCENE.land = opts.land || 0; WD = null; AU.setMood(0); AU.play(['ending', 'finale', 'finale2'][SCENE.land]); }
+  if (name === 'ending') { SCENE.land = opts.land || 0; WD = null; AU.setMood(0); AU.play(['ending', 'finale', 'finale2', 'dream'][SCENE.land]); }
   if (name === 'results') saveResults();
   if (AU.ctx) AU.musicBus.gain.setTargetAtTime(name === 'pause' || (from === 'pause' && (name === 'options' || name === 'controls')) ? 0.35 : 1, AU.ctx.currentTime, 0.05);
 }
 function autoPause() { if (SCENE.name === 'play' && WD && !WD.clearT && !WD.p.dead) setScene('pause', { noFade: true }); }
 function startStage(i) { startLevel(i); setScene('play'); }
+function startSecret() { sfx('boss'); SAVE.seenIntro = true; startStage(MAIN_COUNT); }
 
 function saveResults() {
   const id = WD.def.id, old = SAVE.cleared[id];
@@ -5352,7 +5680,7 @@ function saveResults() {
     wisps: Math.max(WD.wisps, old ? old.wisps : 0), wispTotal: WD.wispTotal,
     time: old ? Math.min(old.time, WD.time) : WD.time
   };
-  SAVE.unlocked = Math.max(SAVE.unlocked, Math.min(LEVELS.length - 1, WD.index + 1));
+  if (!WD.def.secret) SAVE.unlocked = Math.max(SAVE.unlocked, Math.min(MAIN_COUNT - 1, WD.index + 1));
   persist();
 }
 
@@ -5371,11 +5699,11 @@ function menuItems() {
     { label: 'RESTART STAGE', act: () => startStage(WD.index) },
     { label: 'CONTROLS', act: () => setScene('controls', { back: 'pause', noFade: true }) },
     { label: 'OPTIONS', act: () => setScene('options', { back: 'pause', noFade: true }) },
-    { label: 'WORLD MAP', act: () => setScene('map', { sel: WD.index }) }
+    { label: WD.def.secret ? 'TITLE' : 'WORLD MAP', act: () => WD.def.secret ? setScene('title') : setScene('map', { sel: WD.index }) }
   ];
   if (S === 'gameover') return [
     { label: 'TRY AGAIN', act: () => { respawn(); setScene('play'); } },
-    { label: 'WORLD MAP', act: () => setScene('map', { sel: WD.index }) }
+    { label: WD.def.secret ? 'TITLE' : 'WORLD MAP', act: () => WD.def.secret ? setScene('title') : setScene('map', { sel: WD.index }) }
   ];
   if (S === 'options') {
     const vol = key => d => { st[key] = clamp(st[key] + d, 0, 10); AU.volumes(); persist(); sfx('cursor'); };
@@ -5386,7 +5714,7 @@ function menuItems() {
       { label: 'RUMBLE', value: st.rumble ? 'ON' : 'OFF', adj: flip('rumble'), act: flip('rumble') },
       { label: 'SCREEN SHAKE', value: st.shake ? 'ON' : 'OFF', adj: flip('shake'), act: flip('shake') },
       { label: 'FULLSCREEN', value: 'F', act: toggleFullscreen },
-      { label: 'UNLOCK ALL STAGES', value: SAVE.unlocked >= LEVELS.length - 1 ? 'DONE' : '', act: () => { SAVE.unlocked = LEVELS.length - 1; SAVE.seenIntro = true; persist(); toast('ALL STAGES UNLOCKED'); } },
+      { label: 'UNLOCK ALL STAGES', value: SAVE.unlocked >= MAIN_COUNT - 1 ? 'DONE' : '', act: () => { SAVE.unlocked = MAIN_COUNT - 1; SAVE.seenIntro = true; persist(); toast('ALL STAGES UNLOCKED'); } },
       { label: SCENE.confirmReset ? 'PRESS AGAIN TO ERASE' : 'ERASE PROGRESS', act: () => { if (!SCENE.confirmReset) { SCENE.confirmReset = true; return; } const keep = SAVE.settings; SAVE = defaultSave(); SAVE.settings = keep; persist(); SCENE.confirmReset = false; toast('PROGRESS ERASED'); } },
       { label: 'BACK', act: goBack }
     ];
@@ -5460,9 +5788,12 @@ function drawTitle() {
   const mood = (SCENE.t / 150 | 0) % 5;
   g.globalAlpha = 0.25; g.fillStyle = MOODS[mood].color; g.beginPath(); g.arc(325, 140, 52, 0, 7); g.fill(); g.globalAlpha = 1;
   bigHero(mood, (SCENE.t % 150) < 40 ? 'cheer' : 'idle', 277, 101, 2, true);
+  if (SCENE.onMira) { for (let i = 0; i < 6; i++) { const a = SCENE.t * 0.05 + i * 1.047; sparkle(Math.round(325 + Math.cos(a) * 46), Math.round(150 + Math.sin(a) * 52), ['#ff5ca8', '#ff9c48', '#fff078', '#7cf0a8', '#68c8ff', '#b890ff'][i]); } }
   text(MOODS[mood].name, 325, 84, MOODS[mood].light, { align: 'center', outline: OUT });
   const items = menuItems();
   drawMenu(items, 140, 108 - (items.length > 3 ? 6 : 0), 17, 130);
+  if (SCENE.onMira) SCENE.index = -1;
+  SCENE.hit.push({ x: 277, y: 101, w: 96, h: 96, i: -1, mira: true });
   let hint = IN.device === 'pad' ? glyph('confirm') + ' TO SELECT' : IN.device === 'touch' ? 'TAP A MENU CHOICE' : 'ARROWS AND ENTER, OR CLICK';
   if (!AU.ctx || AU.ctx.state !== 'running') hint = 'CLICK OR PRESS A KEY TO TURN ON SOUND';
   if (IN.padBlocked) hint = 'CONTROLLER BLOCKED HERE: OPEN THE DOWNLOADED FILE';
@@ -5642,7 +5973,7 @@ function drawPause() {
   panel(112, 62, 160, 112);
   drawMenu(menuItems(), W / 2, 72, 17, 150);
   text('WISPS ' + WD.wisps + '/' + WD.wispTotal + '   GEMS ' + WD.gems + '/' + WD.gemTotal, W / 2, 184, '#d8ffff', { align: 'center', outline: OUT });
-  text('MUSIC: ' + SONGS[WD.boss ? ({ baron: 'boss2', nulla: 'boss3' }[WD.boss.kind] || 'boss') : WD.def.music].name, W / 2, 196, '#ffb0dc', { align: 'center', outline: OUT });
+  text('MUSIC: ' + SONGS[WD.boss ? ({ baron: 'boss2', nulla: 'boss3', witch: 'boss4' }[WD.boss.kind] || 'boss') : WD.def.music].name, W / 2, 196, '#ffb0dc', { align: 'center', outline: OUT });
 }
 function drawGameOver() {
   drawWorld();
@@ -5671,24 +6002,25 @@ function wispCount(land) {
   return [set.reduce((a, l) => a + (SAVE.cleared[l.id] ? SAVE.cleared[l.id].wisps : 0), 0), set.length * 3];
 }
 function drawEnding() {
-  const land = SCENE.land, theme = ['meadow', 'candy', 'space'][land];
+  const land = SCENE.land, theme = ['meadow', 'candy', 'space', 'dream'][land];
   drawBackground(theme, SCENE.t * 0.5, 24, SCENE.t, 24);
   groundStrip(theme, 192, SCENE.t * 0.5);
   drawAmbient(theme);
-  logoText(['COLORS HOME!', 'TIME FOR FEELINGS', 'THE END'][land], W / 2, 8, land === 1 ? 2 : land ? 4 : 3, ['#fff6b0', '#ffd83c', '#ff9c48', '#ff5c9c']);
+  logoText(['COLORS HOME!', 'TIME FOR FEELINGS', 'THE END', 'WAKE UP'][land], W / 2, 8, land === 1 ? 2 : land === 3 ? 5 : land ? 4 : 3, ['#fff6b0', '#ffd83c', '#ff9c48', '#ff5c9c']);
   bigHero(0, 'run', 40, 104, 2);
   const bob = Math.round(Math.sin(SCENE.t * 0.04) * 5), fr = (SCENE.t / 8 | 0) % 6;
   if (land === 0) g.drawImage(SPR.boss.free[fr][0], 262, 106 + bob);
   else if (land === 1) { g.drawImage(SPR.baron.free[fr][0], 270, 101); g.drawImage(SPR.boss.free[fr][0], 196, 106 + bob); }
+  else if (land === 3) { g.globalAlpha = 0.55 + Math.sin(SCENE.t * 0.05) * 0.2; bigHero(5, 'idle', 262, 101 + bob, 2, true); g.globalAlpha = 1; }
   else { g.drawImage(SPR.nulla.free[fr][0], 262, 100 + bob); g.drawImage(SPR.baron.free[fr][0], 184, 101); }
   for (let m = 1; m <= 4; m++) g.drawImage(ICONS[m], (land ? 112 : 150) + m * 18 - 10, 150 + Math.round(Math.sin(SCENE.t * 0.06 + m) * 6));
   const [total, max] = wispCount(land);
   panel(40, 46, 304, 52);
-  text(['THE COLORS HAVE COME HOME!', 'EVERY CLOCK NOW CHIMES IN COLOR!', 'EVERY STAR SINGS AGAIN, AND SO DOES MIRA!'][land], W / 2, 54, '#fff0a8', { align: 'center' });
-  text(['BUT BEYOND THE RAINBOW GATE, SOMETHING TICKS...', 'BUT UP IN THE SKY, A STAR HAS GONE QUIET...', 'NO FEELING IS WRONG, AND NO ONE FEELS ALONE.'][land], W / 2, 67, '#fff4fc', { align: 'center' });
+  text(['THE COLORS HAVE COME HOME!', 'EVERY CLOCK NOW CHIMES IN COLOR!', 'EVERY STAR SINGS AGAIN, AND SO DOES MIRA!', 'THE HALLWAY FADES AWAY LIKE A DREAM...'][land], W / 2, 54, '#fff0a8', { align: 'center' });
+  text(['BUT BEYOND THE RAINBOW GATE, SOMETHING TICKS...', 'BUT UP IN THE SKY, A STAR HAS GONE QUIET...', 'NO FEELING IS WRONG, AND NO ONE FEELS ALONE.', 'BUT SOMEWHERE, A DOOR IS STILL OPEN.'][land], W / 2, 67, '#fff4fc', { align: 'center' });
   const all = wispCount(0)[0] + wispCount(1)[0] + wispCount(2)[0];
-  text('WISP FRIENDS SAVED: ' + total + ' / ' + max + (land === 2 ? '   (ALL: ' + all + ' / ' + LEVELS.length * 3 + ')' : ''), W / 2, 82, '#d8ffff', { align: 'center' });
-  if (SCENE.t > 120) text(glyph('confirm') + [' TO CROSS THE RAINBOW GATE', ' TO FOLLOW THE FALLING STAR', ' FOR TITLE'][land], W / 2, H - 14, '#ffffff', { align: 'center', outline: OUT });
+  if (land < 3) text('WISP FRIENDS SAVED: ' + total + ' / ' + max + (land === 2 ? '   (ALL: ' + all + ' / ' + MAIN_COUNT * 3 + ')' : ''), W / 2, 82, '#d8ffff', { align: 'center' });
+  if (SCENE.t > 120) text(glyph('confirm') + [' TO CROSS THE RAINBOW GATE', ' TO FOLLOW THE FALLING STAR', ' FOR TITLE', ' FOR TITLE'][land], W / 2, H - 14, '#ffffff', { align: 'center', outline: OUT });
   SCENE.hit = [{ x: 0, y: 0, w: W, h: H, i: 0 }];
 }
 
@@ -5699,7 +6031,10 @@ function updateScene() {
     case 'play':
       if (P.pause && !WD.clearT && !WD.p.dead) { sfx('select'); setScene('pause', { noFade: true }); break; }
       updateWorld(); break;
-    case 'title': menuInput(menuItems()); break;
+    case 'title':
+      if (SCENE.onMira) { if (P.left || P.up || P.down) { SCENE.onMira = false; SCENE.index = 0; sfx('cursor'); } else if (P.confirm) { startSecret(); } break; }
+      if (P.right) { SCENE.onMira = true; sfx('cursor'); break; }
+      menuInput(menuItems()); break;
     case 'story':
       if (P.pause && !P.confirm || (P.pause && P.back)) { SAVE.seenIntro = true; persist(); setScene('map', { sel: 0 }); break; }
       if (P.confirm && SCENE.t > 8) {
@@ -5712,7 +6047,7 @@ function updateScene() {
       break;
     case 'map': {
       if (P.left || P.down) mapGo(SCENE.mapSel - 1);
-      if (P.right || P.up) { if (SCENE.mapSel < LEVELS.length - 1) mapGo(SCENE.mapSel + 1); else sfx('deny'); }
+      if (P.right || P.up) { if (SCENE.mapSel < MAIN_COUNT - 1) mapGo(SCENE.mapSel + 1); else sfx('deny'); }
       if (P.next) { const L = LEVELS[SCENE.mapSel].land; if (L < 2) mapGo(SAVE.unlocked >= (L + 1) * 5 ? Math.min(SCENE.mapSel + 5, SAVE.unlocked) : (L + 1) * 5); }
       if (P.prev) { if (LEVELS[SCENE.mapSel].land > 0) mapGo(SCENE.mapSel - 5); }
       if (P.back) { setScene('title'); break; }
@@ -5726,9 +6061,9 @@ function updateScene() {
     case 'controls': if ((P.back || ok) && SCENE.t > 8) { sfx('select'); goBack(); } break;
     case 'gameover': if (SCENE.t > 30) menuInput(menuItems()); break;
     case 'results':
-      if (ok && SCENE.t > 110) { sfx('select'); if (WD.index % 5 === 4) setScene('ending', { land: WD.def.land }); else setScene('map', { sel: WD.index + 1, from: WD.index }); }
+      if (ok && SCENE.t > 110) { sfx('select'); if (WD.def.secret) setScene('ending', { land: 3 }); else if (WD.index % 5 === 4) setScene('ending', { land: WD.def.land }); else setScene('map', { sel: WD.index + 1, from: WD.index }); }
       break;
-    case 'ending': if (ok && SCENE.t > 120) { sfx('select'); if (SCENE.land === 2) setScene('title'); else setScene('map', { sel: (SCENE.land + 1) * 5 }); } break;
+    case 'ending': if (ok && SCENE.t > 120) { sfx('select'); if (SCENE.land >= 2) setScene('title'); else setScene('map', { sel: (SCENE.land + 1) * 5 }); } break;
   }
 }
 function drawScene() {
@@ -5759,6 +6094,7 @@ screen.addEventListener('pointerdown', e => {
   if (!hit) return;
   if (SCENE.name === 'map') { if (!hit.jump && SCENE.mapSel === hit.i) keyTap.add('Enter'); else mapGo(hit.i); return; }
   if (['controls', 'results', 'ending'].includes(SCENE.name)) { keyTap.add('Enter'); return; }
+  if (hit.mira) { if (SCENE.name === 'title') startSecret(); return; }
   const items = menuItems();
   if (items[hit.i]) {
     SCENE.index = hit.i;
