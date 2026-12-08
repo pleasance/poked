@@ -99,7 +99,7 @@ body.dragging #drop{opacity:1}
     <span class="lbl">Glitch</span>
     <div class="seg" id="glitch"><button data-g="off">Off</button><button data-g="min">Minimal</button><button data-g="full">Full</button></div>
     <div class="spacer"></div>
-    <span class="keys">Space play · ← → track · 1–8 theme · G glitch · H hide · F fullscreen</span>
+    <span class="keys">Space play · ← → track · 1–9 theme · G glitch · H hide · F fullscreen</span>
     <button class="tbtn" id="fs" aria-label="Fullscreen" title="Fullscreen (F)"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM20 4v6h-2V6h-4V4zM4 20v-6h2v4h4v2zM20 20h-6v-2h4v-4h2z"/></svg></button>
   </div>
 </div>
@@ -111,16 +111,13 @@ body.dragging #drop{opacity:1}
 @keyframes jit{0%,90%,100%{transform:none;text-shadow:3px 0 #ff2bd6,-3px 0 #00e5ff;clip-path:none}91%{transform:translate(-7px,2px) skewX(10deg);text-shadow:-9px 0 #ff2bd6,9px 0 #00e5ff;clip-path:inset(10% 0 40% 0)}94%{transform:translate(6px,-3px);clip-path:inset(55% 0 5% 0)}97%{transform:translate(-2px,0) skewX(-6deg);text-shadow:5px 0 #ff2bd6,-5px 0 #00e5ff}}
 #start .tag{font-family:'VT323',monospace;font-size:22px;opacity:.75;margin-top:10px;letter-spacing:.1em}
 #go{margin-top:30px;padding:15px 34px;border-radius:999px;background:#fff;color:#111;font-weight:700;font-size:17px;box-shadow:0 0 0 6px rgba(255,255,255,.12)}
-#go:hover,#goMine:hover{transform:scale(1.04)}
-#goMine{margin:30px 0 0 12px;padding:15px 26px;border-radius:999px;border:1px solid rgba(255,255,255,.4);color:#fff;font-weight:600;font-size:16px}
+#go:hover{transform:scale(1.04)}
 #start p{opacity:.55;margin-top:16px;font-size:13px}
 </style>
 <div id="start"><div>
   <h1>VISUALIZER</h1>
-  <div class="tag">8 THEMES · 7 TRACKS · GLITCH ENGINE</div>
-  <button id="go">▶ Start the show</button>
-  <button id="goMine">♫ Use my own music</button>
-  <p>The built-in music is original and made live in your browser. You can also play your own files or capture what your PC is playing.</p>
+  <div class="tag">9 THEMES · 7 TRACKS · GLITCH ENGINE</div>
+  <button id="go">▶ Start the show</button>  <p>The built-in music is original and made live in your browser. You can also play your own files or capture what your PC is playing.</p>
 </div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="drop">Drop audio files to play them</div>
@@ -592,9 +589,67 @@ THEMES.surreal={label:'Surreal',accent:'#ff8a5c',sw:'linear-gradient(135deg,#2b1
    g.restore()}
   g.restore();waveRing(g,cx,cy,9*u,5*u,'rgba(255,200,120,.8)',.35*u,-A.t*.5)},
  onBeat(t){if(t==='kick'&&Math.random()<.5)spawn(1,()=>({shape:'eye',x:rand(W*.1,W*.9),y:rand(H*.1,H*.5),size:rand(2,4)*u,decay:.5,vy:-rand(2,6)*u,iris:pick(['#ff8a5c','#6a5cff','#3fd0c9']),open:1}))}};
+/* ================= THEME: Retro98 (cycles classic-style screensavers) ================= */
+THEMES.retro98={label:'Retro98',accent:'#2aa7a7',sw:'linear-gradient(135deg,#008080,#000080)',fb:.6,zoom:1,rot:0,
+ modes:['Starfield','Mystify','3D Pipes','Bezier','3D Text'],mi:0,since:0,clock:0,shown:-9,fc:0,hue:0,
+ init(){this.setMode(this.mi)},
+ setMode(i){this.mi=(i+this.modes.length)%this.modes.length;this.since=A.bars;this.clock=0;this.shown=A.t;fg.clearRect(0,0,W,H);P.length=0;
+  const m=this.modes[this.mi];this.fb={Starfield:.55,Mystify:0,'3D Pipes':1,Bezier:.9,'3D Text':.3}[m];
+  if(m==='Starfield')this.stars=Array.from({length:280},()=>this.newStar(true));
+  if(m==='Mystify')this.shapes=[300,170].map(h=>({pts:Array.from({length:4},()=>({x:rand(W),y:rand(H),vx:rand(-1,1),vy:rand(-1,1)})),hist:[],hue:h}));
+  if(m==='3D Pipes'){this.pipes=[];this.segs=0;this.acc=0;this.newPipe();this.newPipe()}
+  if(m==='Bezier')this.bz=Array.from({length:4},()=>({x:rand(W),y:rand(H),vx:rand(-1,1),vy:rand(-1,1)}));
+ },
+ newStar(any){return{x:rand(-1,1),y:rand(-1,1),z:any?rand(.05,1):1}},
+ cs(){return Math.max(6,4.2*u)},
+ newPipe(){const c=this.cs(),cols=['#d83a3a','#3ac83a','#3a6ad8','#e0cc3a','#c83ac8','#3ac8c8','#e6e6e6'];
+  this.pipes.push({x:rand(2,W/c-2)|0,y:rand(2,H/c-2)|0,d:rand(4)|0,col:pick(cols),run:0});if(this.pipes.length>5)this.pipes.shift()},
+ bounce(p,sp,dt){p.x+=p.vx*sp*dt;p.y+=p.vy*sp*dt;if(p.x<0||p.x>W){p.vx*=-1;p.x=Math.max(0,Math.min(W,p.x))}if(p.y<0||p.y>H){p.vy*=-1;p.y=Math.max(0,Math.min(H,p.y))}},
+ scene(g){g.fillStyle='#000';g.fillRect(0,0,W,H)},
+ fx(g,dt){
+  this.clock+=dt;if(A.bars-this.since>=8||this.clock>32){this.setMode(this.mi+1)}
+  const m=this.modes[this.mi];this.fc++;
+  if(m==='Starfield'){const sp=(.22+A.bass*1.5+A.kick*.9)*dt,f=Math.max(W,H)*.45;g.fillStyle='#fff';
+   for(const s of this.stars){s.z-=sp;let X=cx+s.x*f/s.z,Y=cy+s.y*f/s.z;
+    if(s.z<=.02||X<0||X>W||Y<0||Y>H){Object.assign(s,this.newStar());continue}
+    const sz=Math.max(1,(1-s.z)*.6*u);g.fillRect(X,Y,sz,sz)}}
+  else if(m==='Mystify'){const sp=(14+A.lvl*90)*u;
+   for(const sh of this.shapes){sh.pts.forEach(p=>this.bounce(p,sp,dt));sh.hue+=dt*25;
+    if(this.fc%3===0){sh.hist.unshift(sh.pts.map(p=>[p.x,p.y]));if(sh.hist.length>11)sh.hist.pop()}
+    sh.hist.forEach((h,j)=>{g.strokeStyle=`hsla(${sh.hue+j*4},100%,${60+A.kick*20}%,${1-j/11})`;g.lineWidth=Math.max(1,(.22+A.kick*.25)*u);g.beginPath();h.forEach(q=>g.lineTo(q[0],q[1]));g.closePath();g.stroke()})}}
+  else if(m==='3D Pipes'){const c=this.cs(),r=c*.3,D=[[1,0],[0,1],[-1,0],[0,-1]],gw=W/c|0,gh=H/c|0;
+   const seg=(x1,y1,x2,y2,col)=>{const nx=-(y2-y1),ny=x2-x1,L=Math.hypot(nx,ny)||1,ux=nx/L*r,uy=ny/L*r,gr=g.createLinearGradient(x1+ux,y1+uy,x1-ux,y1-uy);
+     gr.addColorStop(0,'#000');gr.addColorStop(.3,col);gr.addColorStop(.45,'#fff');gr.addColorStop(.62,col);gr.addColorStop(1,'#000');g.strokeStyle=gr;g.lineWidth=r*2;g.lineCap='butt';g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()};
+   const joint=(x,y,col)=>{const gr=g.createRadialGradient(x-r*.4,y-r*.4,0,x,y,r*1.3);gr.addColorStop(0,'#fff');gr.addColorStop(.35,col);gr.addColorStop(1,'#000');g.fillStyle=gr;g.beginPath();g.arc(x,y,r*1.3,0,TAU);g.fill()};
+   this.acc+=dt*(6+A.lvl*45);
+   while(this.acc>=1){this.acc--;
+    for(const p of this.pipes){let turned=false;
+     const ok=d=>{const nx=p.x+D[d][0],ny=p.y+D[d][1];return nx>0&&ny>0&&nx<gw&&ny<gh};
+     if(p.run>rand(3,9)||!ok(p.d)){const o=p.d;for(let t=0;t<6;t++){const nd=(o+pick([1,3]))%4;if(ok(nd)){p.d=nd;break}}turned=p.d!==o;p.run=0}
+     if(!ok(p.d))continue;
+     const x1=(p.x+.5)*c,y1=(p.y+.5)*c;p.x+=D[p.d][0];p.y+=D[p.d][1];p.run++;
+     seg(x1,y1,(p.x+.5)*c,(p.y+.5)*c,p.col);if(turned)joint(x1,y1,p.col);this.segs++}}
+   if(this.segs>Math.max(500,gw*gh*.55)){g.clearRect(0,0,W,H);this.pipes=[];this.segs=0;this.newPipe();this.newPipe()}}
+  else if(m==='Bezier'){const sp=(18+A.lvl*110)*u;this.bz.forEach(p=>this.bounce(p,sp,dt));this.hue+=dt*40;
+   const b=this.bz,lw=Math.max(1,(.3+A.kick*.6)*u);g.lineWidth=lw;
+   [[1,0],[-1,W]].forEach(([s,o],k)=>{g.strokeStyle=`hsl(${this.hue+k*120},100%,60%)`;g.beginPath();g.moveTo(o+s*b[0].x,b[0].y);g.bezierCurveTo(o+s*b[1].x,b[1].y,o+s*b[2].x,b[2].y,o+s*b[3].x,b[3].y);g.stroke()})}
+  else{const txt=(($('ttl').textContent)||'Retro 98').toUpperCase().slice(0,20),a=A.t*1.1,sx=Math.cos(a)||.001,k=1+A.kick*.14;
+   const fs=Math.min(15*u,W*1.5/Math.max(6,txt.length));g.save();g.translate(cx,cy+Math.sin(A.t*.8)*7*u);g.rotate(Math.sin(A.t*.6)*.22);g.scale(sx*k,k);
+   g.font=`900 ${fs}px "Arial Black", Impact, sans-serif`;g.textAlign='center';g.textBaseline='middle';
+   for(let i=10;i>0;i--){g.fillStyle=`hsl(${this.hue},70%,${8+i*2.5}%)`;g.fillText(txt,i*.32*u,i*.32*u)}
+   const lg=g.createLinearGradient(0,-fs/2,0,fs/2);lg.addColorStop(0,`hsl(${this.hue},100%,88%)`);lg.addColorStop(1,`hsl(${this.hue},90%,45%)`);g.fillStyle=lg;g.fillText(txt,0,0);g.restore();this.hue+=dt*15}
+ },
+ onBeat(t){if(t==='kick'){this.hue+=35;if(this.modes[this.mi]==='3D Pipes'&&Math.random()<.25)this.newPipe();if(this.modes[this.mi]==='Mystify')this.shapes.forEach(s=>s.hue+=40)}},
+ post(g){const k=A.t-this.shown;if(k>3.5)return;
+  const x=3*u,y=3*u,w=30*u,h=11*u,tb=2.6*u;g.save();g.globalAlpha=Math.min(1,(3.5-k)*2);
+  g.fillStyle='#c0c0c0';g.fillRect(x,y,w,h);g.fillStyle='#fff';g.fillRect(x,y,w,.25*u);g.fillRect(x,y,.25*u,h);g.fillStyle='#404040';g.fillRect(x,y+h-.25*u,w,.25*u);g.fillRect(x+w-.25*u,y,.25*u,h);
+  const tg2g=g.createLinearGradient(x,0,x+w,0);tg2g.addColorStop(0,'#000080');tg2g.addColorStop(1,'#1084d0');g.fillStyle=tg2g;g.fillRect(x+.5*u,y+.5*u,w-u,tb);
+  g.fillStyle='#fff';g.font=`bold ${1.5*u}px Tahoma, Verdana, sans-serif`;g.textBaseline='middle';g.fillText('Screen Saver',x+1.2*u,y+.5*u+tb/2);
+  g.fillStyle='#000';g.font=`${1.9*u}px Tahoma, Verdana, sans-serif`;g.fillText(this.modes[this.mi],x+1.5*u,y+tb+3.6*u);
+  g.fillStyle='#404040';g.font=`${1.3*u}px Tahoma, Verdana, sans-serif`;g.fillText(`${this.mi+1} of ${this.modes.length} · cycles every 8 bars`,x+1.5*u,y+tb+6.4*u);g.restore()}};
 /* ================= UI ================= */
 const $=id=>document.getElementById(id);
-const THEME_KEYS=['kawaii','horror','dreamcore','rainbow','pastel','liminal','pixels','surreal'],GL=['off','min','full'];
+const THEME_KEYS=['kawaii','horror','dreamcore','rainbow','pastel','liminal','pixels','surreal','retro98'],GL=['off','min','full'];
 let store={},thKey='rainbow',manualHide=false;
 try{store=JSON.parse(localStorage.getItem('glitchviz')||'{}')||{}}catch(e){}
 function save(){try{localStorage.setItem('glitchviz',JSON.stringify({theme:thKey,glitch,vol,track:ti}))}catch(e){}}
@@ -622,7 +677,6 @@ $('addFiles').onclick=()=>$('fileIn').click();
 $('fileIn').onchange=e=>{if(e.target.files.length){$('start').classList.add('gone');addFiles(e.target.files)}e.target.value=''};
 $('capBtn').onclick=()=>startCapture('screen');
 $('micBtn').onclick=()=>startCapture('mic');
-$('goMine').onclick=()=>{$('start').classList.add('gone');if(!ctx)initAudio();setSource('file')};
 let dragN=0;
 addEventListener('dragenter',e=>{if([...e.dataTransfer.types].includes('Files')){dragN++;document.body.classList.add('dragging')}});
 addEventListener('dragleave',()=>{if(--dragN<=0){dragN=0;document.body.classList.remove('dragging')}});
@@ -642,7 +696,7 @@ addEventListener('keydown',e=>{
  if(k===' '){e.preventDefault();if($('start').classList.contains('gone'))setPlaying(!playing);else $('go').click()}
  else if(k==='arrowright')$('next').click();
  else if(k==='arrowleft')$('prev').click();
- else if(k>='1'&&k<='8')setTheme(THEME_KEYS[+k-1]);
+ else if(k>='1'&&k<='9')setTheme(THEME_KEYS[+k-1]);
  else if(k==='g')setGlitch(GL[(GL.indexOf(glitch)+1)%3]);
  else if(k==='h'){manualHide=!manualHide;document.body.classList.toggle('idle',manualHide);if(!manualHide)wake();return}
  else if(k==='f')fullscreen();
