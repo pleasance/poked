@@ -1127,12 +1127,12 @@ function findInteract(){
   return best;
 }
 const LOOT={
-  house:[['food',22,[1,2]],['water',22,[1,2]],['pistol',14,[7,12]],['bandage',12,[1,1]],['planks',16,[2,3]],['fuel',3,[1,1]],['shells',4,[3,5]],['none',7,[0,0]]],
-  armory:[['pistol',30,[10,16]],['shells',30,[5,8]],['food',10,[1,2]],['water',10,[1,2]],['bandage',8,[1,1]],['planks',6,[1,2]],['none',6,[0,0]]],
-  market:[['food',34,[1,3]],['water',34,[1,3]],['bandage',8,[1,2]],['planks',6,[2,3]],['pistol',8,[6,10]],['fuel',4,[1,1]],['shells',3,[3,4]],['none',3,[0,0]]],
-  clinic:[['bandage',36,[1,3]],['water',24,[1,2]],['food',14,[1,2]],['pistol',8,[6,9]],['none',8,[0,0]]],
-  garage:[['fuel',34,[1,2]],['water',16,[1,2]],['food',14,[1,2]],['planks',20,[2,4]],['pistol',10,[6,9]],['none',6,[0,0]]],
-  vending:[['food',44,[1,2]],['water',50,[1,3]],['none',6,[0,0]]]};
+  house:[['food',14,[1,2]],['water',22,[1,2]],['pistol',12,[7,12]],['bandage',22,[1,2]],['planks',14,[2,3]],['fuel',3,[1,1]],['shells',4,[3,5]],['none',6,[0,0]]],
+  armory:[['pistol',28,[10,16]],['shells',28,[5,8]],['food',6,[1,2]],['water',10,[1,2]],['bandage',16,[1,2]],['planks',6,[1,2]],['none',5,[0,0]]],
+  market:[['food',22,[1,2]],['water',34,[1,3]],['bandage',18,[1,2]],['planks',6,[2,3]],['pistol',8,[6,10]],['fuel',4,[1,1]],['shells',3,[3,4]],['none',3,[0,0]]],
+  clinic:[['bandage',50,[2,3]],['water',20,[1,2]],['food',8,[1,2]],['pistol',8,[6,9]],['none',6,[0,0]]],
+  garage:[['fuel',30,[1,2]],['water',16,[1,2]],['food',8,[1,2]],['bandage',16,[1,2]],['planks',18,[2,4]],['pistol',10,[6,9]],['none',5,[0,0]]],
+  vending:[['food',28,[1,2]],['water',50,[1,3]],['bandage',10,[1,1]],['none',8,[0,0]]]};
 function eatFood(){if(P.cans<=0){toast('No food - search for some','bad');return;}if(P.food>=95){toast('Not hungry');return;}P.cans--;P.food=Math.min(100,P.food+38);SFX.pickup();toast('Ate canned food','good');}
 function drinkWater(){if(P.bottles<=0){toast('No water - search for some','bad');return;}if(P.water>=95){toast('Not thirsty');return;}P.bottles--;P.water=Math.min(100,P.water+42);SFX.pickup();toast('Drank some water','good');}
 function placeKeys(){
