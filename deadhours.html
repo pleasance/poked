@@ -1029,7 +1029,7 @@ function makeNoise(x,z,r){for(const z2 of ZS){if(z2.dead||z2.aware||z2.calm>0)co
 function lerpAngle(a,b,t){return a+angDiff(a,b)*t;}
 function spawnZombie(type,x,z,aware){
   const T=ZT[type],h=makeZombie(type);scene.add(h.root);
-  const zb={type,T,h,x,z,vx:0,vz:0,kx:0,kz:0,yaw:rand(0,TAU),hp:T.hp*(G.hard?1.6:1),maxHp:T.hp*(G.hard?1.6:1),r:T.r,speed:rand(T.s0,T.s1)*(G.hard?1.5:1),aware,cd:rand(.2,1),atk:0,dead:false,deadT:0,phase:rand(0,6),b:null,bt:0,
+  const zb={type,T,h,x,z,vx:0,vz:0,kx:0,kz:0,yaw:rand(0,TAU),hp:T.hp*(G.hard?1.6:1),maxHp:T.hp*(G.hard?1.6:1),r:T.r,speed:rand(T.s0,T.s1),aware,cd:rand(.2,1),atk:0,dead:false,deadT:0,phase:rand(0,6),b:null,bt:0,
     detour:0,detourDir:1,wanderT:rand(0,3),wdx:0,wdz:0,ws:0,hitCd:0,stun:0,groanT:rand(2,8),sx:x,sz:z,st:0,stage:0,bashAnim:0,calm:0,decided:null};
   ZS.push(zb);return zb;
 }
@@ -1152,6 +1152,7 @@ function updateZombie(z,dt){
     ux=z.wdx;uz=z.wdz;sp=z.ws;
   }
   if(z.stun>0)sp=0;
+  if(G.hard)sp*=z.aware?(z.type==='walker'?2.2:z.type==='brute'?1.8:1.5):1.5;
   if(sp>0||attacking)z.yaw=lerpAngle(z.yaw,Math.atan2(ux,uz),1-Math.exp(-9*dt));
   z.x+=(ux*sp+z.kx)*dt;z.z+=(uz*sp+z.kz)*dt;z.kx*=Math.exp(-7*dt);z.kz*=Math.exp(-7*dt);
   const p={x:z.x,z:z.z};resolve(p,z.r);resolveCars(p,z.r,null);z.x=clamp(p.x,-BOUND,BOUND);z.z=clamp(p.z,-BOUND,BOUND);
@@ -1463,7 +1464,7 @@ function updateWaves(dt){
   }
   for(const bz of G.bosses){if(bz.dead)continue;
     if(bz.type==='boss2'){bz.scT-=dt;if(bz.scT<=0){bz.scT=13;makeNoise(bz.x,bz.z,55);SFX.groan(1,0);SFX.groan(.9,.3);G.shake=Math.max(G.shake,.35);toast('THE HOWLER screams - the dead are coming!','bad');}}
-    else if(bz.type==='boss3'){bz.scT-=dt;if(bz.ch>0){bz.ch-=dt;if(bz.ch<=0)bz.speed=bz.baseSp;}else if(bz.scT<=0){bz.scT=11;bz.ch=2.3;bz.speed=8.2*(G.hard?1.5:1);SFX.groan(1,0);G.shake=Math.max(G.shake,.25);toast('THE JUGGERNAUT is charging!','bad');}}}
+    else if(bz.type==='boss3'){bz.scT-=dt;if(bz.ch>0){bz.ch-=dt;if(bz.ch<=0)bz.speed=bz.baseSp;}else if(bz.scT<=0){bz.scT=11;bz.ch=2.3;bz.speed=8.2;SFX.groan(1,0);G.shake=Math.max(G.shake,.25);toast('THE JUGGERNAUT is charging!','bad');}}}
   G.spawnT-=dt;
   if(G.spawnQ.length&&G.spawnT<=0&&G.alive<70){G.spawnT=G.hard?.19:.275;const type=G.spawnQ.shift();
     for(let i=0;i<30;i++){const a=rand(0,TAU),r=rand(36,48);const x=clamp(G.focus.x+Math.sin(a)*r,-84,84),z=clamp(G.focus.z+Math.cos(a)*r,-84,84);
