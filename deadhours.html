@@ -49,10 +49,10 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:cros
 #mm{position:absolute;right:16px;bottom:16px;width:170px;height:170px;border:2px solid var(--line);background:#0b0e0b;image-rendering:pixelated}
 #cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;opacity:.75;box-shadow:0 0 0 2px rgba(0,0,0,.5)}
 #cross.aim{width:26px;height:26px;margin:-13px;background:transparent;border:2px solid #fff}#cross.hs{border-color:#ff4a3a;background:rgba(255,70,50,.55)}
-#prompt{position:absolute;left:50%;bottom:130px;transform:translateX(-50%);text-align:center;text-shadow:0 2px 4px #000;font-size:24px}
+#prompt{position:absolute;left:50%;top:calc(50% + 52px);transform:translateX(-50%);text-align:center;text-shadow:0 2px 4px #000;font-size:24px}
 #pbar{width:220px;height:10px;margin:6px auto 0;background:rgba(0,0,0,.6);border:2px solid var(--line)}
 #pbar i{display:block;height:100%;width:0;background:var(--green)}
-#carhud{position:absolute;left:50%;bottom:112px;transform:translateX(-50%);width:300px;background:var(--panel);border:2px solid var(--line);padding:8px 12px}
+#carhud{position:absolute;left:50%;bottom:182px;transform:translateX(-50%);width:300px;background:var(--panel);border:2px solid var(--line);padding:8px 12px}
 #carhud .bar{margin-top:6px;height:12px}#carhud .fuel i{background:var(--amber)}#carhud .chp i{background:var(--green)}
 #spd{font-size:30px;color:var(--amber);font-weight:400}
 #toasts{position:absolute;left:18px;top:16px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
@@ -132,6 +132,7 @@ h2{font-family:'Press Start 2P',monospace;font-size:clamp(20px,4vw,34px);margin-
       Car (key to unlock, fuel can to refuel): <kbd>RT</kbd> gas <kbd>LT</kbd> brake/reverse, stick steers, <kbd>B</kbd> handbrake<br>
       <kbd>Start</kbd> pause</div>
   </div>
+  <button class="btn" id="diffBtn">DIFFICULTY: NORMAL</button>
   <button class="btn" id="startBtn">START</button>
   <div class="note"><label>VOLUME <input type="range" id="vol1" min="0" max="100" value="50"></label></div>
   <div class="note" id="padnote">Controller: press A to start &middot; Click the game to capture the mouse</div>
@@ -1028,7 +1029,7 @@ function makeNoise(x,z,r){for(const z2 of ZS){if(z2.dead||z2.aware||z2.calm>0)co
 function lerpAngle(a,b,t){return a+angDiff(a,b)*t;}
 function spawnZombie(type,x,z,aware){
   const T=ZT[type],h=makeZombie(type);scene.add(h.root);
-  const zb={type,T,h,x,z,vx:0,vz:0,kx:0,kz:0,yaw:rand(0,TAU),hp:T.hp,r:T.r,speed:rand(T.s0,T.s1),aware,cd:rand(.2,1),atk:0,dead:false,deadT:0,phase:rand(0,6),b:null,bt:0,
+  const zb={type,T,h,x,z,vx:0,vz:0,kx:0,kz:0,yaw:rand(0,TAU),hp:T.hp*(G.hard?1.6:1),maxHp:T.hp*(G.hard?1.6:1),r:T.r,speed:rand(T.s0,T.s1),aware,cd:rand(.2,1),atk:0,dead:false,deadT:0,phase:rand(0,6),b:null,bt:0,
     detour:0,detourDir:1,wanderT:rand(0,3),wdx:0,wdz:0,ws:0,hitCd:0,stun:0,groanT:rand(2,8),sx:x,sz:z,st:0,stage:0,bashAnim:0,calm:0,decided:null};
   ZS.push(zb);return zb;
 }
@@ -1081,7 +1082,7 @@ function startDisco(){
 function makeBossLabel(z){const cv=document.createElement('canvas');cv.width=512;cv.height=128;const tx=new THREE.CanvasTexture(cv);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false,depthWrite:false,fog:false}));sp.renderOrder=999;scene.add(sp);
   z.label={sp,cv,tx,last:-1};drawBossLabel(z);}
-function drawBossLabel(z){const L=z.label,g=L.cv.getContext('2d'),f=Math.max(0,z.hp/z.T.hp);g.clearRect(0,0,512,128);
+function drawBossLabel(z){const L=z.label,g=L.cv.getContext('2d'),f=Math.max(0,z.hp/z.maxHp);g.clearRect(0,0,512,128);
   g.font='bold 58px monospace';g.textAlign='center';g.textBaseline='middle';g.lineWidth=10;g.lineJoin='round';g.strokeStyle='#000';g.fillStyle='#ff5a48';g.strokeText(z.T.boss,256,42);g.fillText(z.T.boss,256,42);
   g.fillStyle='#000';g.fillRect(56,86,400,28);g.fillStyle='#c0261c';g.fillRect(60,90,392*f,20);g.strokeStyle='#ff9080';g.lineWidth=3;g.strokeRect(56,86,400,28);L.tx.needsUpdate=true;L.last=Math.round(f*40);}
 function updateBossLabels(dt){
@@ -1089,8 +1090,9 @@ function updateBossLabels(dt){
   for(const z of G.bosses){const L=z.label;if(!L)continue;
     if(z.dead||z.remove){scene.remove(L.sp);z.label=null;continue;}
     const s_=z.h.root.scale.x||1;L.sp.position.set(z.x,2.1*s_+.9,z.z);
+    L.sp.visible=Math.hypot(z.x-G.focus.x,z.z-G.focus.z)<=15;
     const d=camera.position.distanceTo(L.sp.position),k=clamp(d*.11,1.5,12);L.sp.scale.set(k*4,k,1);
-    if(Math.round(Math.max(0,z.hp/z.T.hp)*40)!==L.last)drawBossLabel(z);}
+    if(Math.round(Math.max(0,z.hp/z.maxHp)*40)!==L.last)drawBossLabel(z);}
 }
 function updateDisco(dt){
   if(G.discoCd>0)G.discoCd=Math.max(0,G.discoCd-dt);
@@ -1162,8 +1164,8 @@ function updateZombie(z,dt){
   h.root.position.set(z.x,0,z.z);h.root.rotation.set(0,z.yaw,0);h.root.visible=dist<95;
 }
 function hitFocus(z){
-  if(G.focusCar){const c=G.focusCar;c.hp-=z.T.dmg*.3;SFX.thud();G.shake=Math.max(G.shake,.12);if(c.hp<=0&&!c.wrecked)wreck(c);}
-  else damagePlayer(z.T.dmg*(darkness>.7?1.1:1));
+  if(G.focusCar){const c=G.focusCar;c.hp-=z.T.dmg*.3*(G.hard?1.5:1);SFX.thud();G.shake=Math.max(G.shake,.12);if(c.hp<=0&&!c.wrecked)wreck(c);}
+  else damagePlayer(z.T.dmg*(G.hard?1.5:1)*(darkness>.7?1.1:1));
 }
 
 /* ============ PLAYER ============ */
@@ -1252,7 +1254,7 @@ function castRay(ox,oz,dx,dz,len){
 function findInteract(){
   if(P.inCar)return {type:'exit',txt:Math.abs(P.inCar.speed)<7?'['+K('use')+'] Get out':'Slow down to get out'};
   let best=null,bd=1e9;
-  for(const c of CARS){if(c.wrecked)continue;const d=Math.hypot(c.x-P.x,c.z-P.z);if(d<3.1&&d<bd){bd=d;best={type:'car',car:c,txt:!c.unlocked?(P.keys>0?'['+K('use')+'] Unlock car (uses 1 key)':'Locked - find a car key'):(c.fuel<=.5?(P.fuel>0?'['+K('use')+'] Refuel car (uses 1 fuel can)':'Out of fuel - find a fuel can'):'['+K('use')+'] Drive  (fuel '+Math.round(c.fuel)+'%)')};}}
+  for(const c of CARS){if(c.wrecked)continue;const d=Math.hypot(c.x-P.x,c.z-P.z);if(d<3.1&&d<bd){bd=d;best={type:'car',car:c,txt:!c.unlocked?(P.keys>0?'['+K('use')+'] Unlock car (uses 1 key)':'Locked - find a car key'):(c.fuel<=.5?(P.fuel>0?'Hold ['+K('use')+'] Refuel car (uses 1 fuel can)':'Out of fuel - find a fuel can'):'['+K('use')+'] Drive  (fuel '+Math.round(c.fuel)+'%)')};}}
   for(const k of CONT){if(k.done)continue;const d=distRect(P.x,P.z,k);if(d<1.5&&d-.6<bd){bd=d-.6;best={type:'loot',k,txt:'Hold ['+K('use')+'] '+(k.vend?'Raid vending machine':'Search')};}}
   if(CLUB.booth){const d=distRect(P.x,P.z,CLUB.booth);if(d<1.9&&d-.4<bd){bd=d-.4;best={type:'dj',txt:G.discoCd>0?'DJ booth recharging ('+fmt(G.discoCd)+')':'['+K('use')+'] Start the disco - zombies dance for 10s'};}}
   for(const t of TREES){if(t.done)continue;const d=Math.hypot(P.x-t.x,P.z-t.z)-.4;if(d<1.3&&d<bd){bd=d;best={type:'tree',t,txt:'Hold ['+K('use')+'] Chop tree for planks'};}}
@@ -1301,7 +1303,7 @@ function updatePlayer(dt){
   const p=P;p.cd-=dt;p.atk-=dt;p.kick=Math.max(0,p.kick-dt*5);p.hurt-=dt;p.faceT-=dt;G.msgAmmo-=dt;
   if(p.dead){PH.root.rotation.set(-Math.min(1.5,(1.6-G.endT)*4),p.yaw,0);PH.root.position.set(p.x,.1,p.z);return;}
   {const spr=I.sprint&&Math.hypot(I.mx,I.my)>.1&&!p.inCar;
-   p.food=Math.max(0,p.food-.26*dt);p.water=Math.max(0,p.water-(spr?.54:.36)*dt);
+   {const dm=G.hard?1.7:1;p.food=Math.max(0,p.food-.26*dm*dt);p.water=Math.max(0,p.water-(spr?.54:.36)*dm*dt);}
    if(p.food<=0&&p.cans>0)eatFood();if(p.water<=0&&p.bottles>0)drinkWater();
    if(p.food<=0||p.water<=0){p.hp-=((p.food<=0?.8:0)+(p.water<=0?1.3:0))*dt;
      if(p.hp<=0){p.hp=0;p.dead=true;G.endT=1.6;G.reason=(p.food<=0&&p.water<=0)?'both':(p.water<=0?'thirst':'hunger');SFX.die();return;}}
@@ -1319,12 +1321,13 @@ function updatePlayer(dt){
   // interactions
   p.searching=false;
   if(it){
-    if(it.type==='car'&&I.usePressed){const c=it.car;
-      if(!c.unlocked){if(P.keys>0){P.keys--;c.unlocked=true;toast('Used a key - car unlocked','good');SFX.click();}else{toast('Locked. You need a car key.','bad');SFX.click();}}
-      if(c.unlocked){
-        if(c.fuel<=.5){if(P.fuel>0){P.fuel--;c.fuel=Math.min(100,c.fuel+40);SFX.pickup();SFX.hammer();popup('+40% fuel',c.x,1.8,c.z,'big');}else{toast('Out of fuel - you need a fuel can','bad');SFX.click();}}
-        else if(it.car.unlocked&&!c._justKey)enterCar(c);
-      }}
+    if(it.type==='car'){const c=it.car;
+      if(!c.unlocked){c.rp=0;if(I.usePressed){if(P.keys>0){P.keys--;c.unlocked=true;toast('Used a key - car unlocked','good');SFX.click();}else{toast('Locked. You need a car key.','bad');SFX.click();}}}
+      else if(c.fuel<=.5){
+        if(P.fuel>0&&I.useHeld){p.searching=true;c.rp=(c.rp||0)+dt/3;if(Math.random()<dt*5)SFX.search();
+          if(c.rp>=1){c.rp=0;P.fuel--;c.fuel=Math.min(100,c.fuel+40);SFX.pickup();SFX.hammer();popup('+40% fuel',c.x,1.8,c.z,'big');}}
+        else{c.rp=Math.max(0,(c.rp||0)-dt*2);if(P.fuel<=0&&I.usePressed){toast('Out of fuel - you need a fuel can','bad');SFX.click();}}}
+      else{c.rp=0;if(I.usePressed)enterCar(c);}}
     else if(it.type==='loot'){if(I.useHeld){p.searching=true;it.k.prog+=dt/1.4;if(Math.random()<dt*8)SFX.search();if(it.k.prog>=1)giveLoot(it.k);}else it.k.prog=Math.max(0,it.k.prog-dt*2);}
     else if(it.type==='dj'){if(I.usePressed)startDisco();}
     else if(it.type==='tree'){const t=it.t;
@@ -1341,6 +1344,7 @@ function updatePlayer(dt){
   }
   for(const k of CONT)if(k!==(it&&it.k)&&!k.done&&k.prog>0)k.prog=Math.max(0,k.prog-dt*2);
   for(const t of TREES)if(t.prog>0&&!t.done&&t!==(it&&it.t))t.prog=Math.max(0,t.prog-dt);
+  for(const c of CARS)if(c.rp>0&&c!==(it&&it.car))c.rp=Math.max(0,c.rp-dt*2);
   // movement
   const fx=Math.sin(cam.yaw),fz=Math.cos(cam.yaw),rx=-fz,rz=fx;
   let mx=I.mx,my=I.my,mag=Math.hypot(mx,my);if(mag>1){mx/=mag;my/=mag;mag=1;}
@@ -1419,11 +1423,11 @@ function resetGame(){
   // idle zombies in buildings
   for(const b of BUILDINGS){for(let i=0;i<b.zs;i++){if(Math.random()<.2)continue;const p={x:b.inner.x0+rand(1.2,b.w-2.4),z:b.inner.z0+rand(1.2,b.d-2.4)};resolve(p,.5);spawnZombie(Math.random()<.2?'runner':'walker',p.x,p.z,false);}}
   // wanderers outside
-  let n=0,tries=0;while(n<42&&tries<700){tries++;const x=sr(-82,82)+rand(0,1),z=sr(-82,82);if(Math.hypot(x-START.x,z-START.z)<20||inFoot(x,z,2))continue;const p={x,z};if(resolve(p,.5))continue;spawnZombie(Math.random()<.12?'runner':'walker',x,z,false);n++;}
+  let n=0,tries=0;while(n<(G.hard?58:42)&&tries<900){tries++;const x=sr(-82,82)+rand(0,1),z=sr(-82,82);if(Math.hypot(x-START.x,z-START.z)<20||inFoot(x,z,2))continue;const p={x,z};if(resolve(p,.5))continue;spawnZombie(Math.random()<.12?'runner':'walker',x,z,false);n++;}
 }
 function startGame(){
   initAudio();startAmbience();ambLevel(muted?0:.16);resetGame();G.state='play';$('menu').hidden=true;$('endv').hidden=true;$('pausev').hidden=true;$('hud').hidden=false;
-  toast('You grip a baseball bat. Loot, barricade, survive.');banner('SURVIVE 15:00');setTimeout(()=>toast('Press '+K('use')+' near a glowing crate to search'),1400);setTimeout(()=>toast('Cars are locked - find keys. Food and water run out!'),3600);
+  toast('You grip a baseball bat. Loot, barricade, survive.');banner(G.hard?'HARD - SURVIVE 15:00':'SURVIVE 15:00');setTimeout(()=>toast('Press '+K('use')+' near a glowing crate to search'),1400);setTimeout(()=>toast('Cars are locked - find keys. Food and water run out!'),3600);
 }
 let wasLocked=false;
 function pauseGame(){if(G.state!=='play')return;G.state='paused';$('pausev').hidden=false;engineSet(0,0);try{document.exitPointerLock();}catch(e){}}
@@ -1440,7 +1444,7 @@ function endGame(kind){
 }
 function updateWaves(dt){
   while(G.wave<WAVES.length&&G.t>=WAVES[G.wave].t){
-    const w=WAVES[G.wave];G.wave++;const cnt=Math.round(w.n*.8);
+    const w=WAVES[G.wave];G.wave++;const cnt=Math.round(w.n*.8*(G.hard?1.45:1));
     for(let i=0;i<cnt;i++){G.spawnQ.push(i<w.brute?'brute':(Math.random()<w.run?'runner':'walker'));}
     banner(w.final?'FINAL WAVE':'WAVE '+G.wave);toast((w.final?'FINAL HORDE':'Wave '+G.wave)+': '+cnt+' zombies incoming','bad');SFX.horn();
   }
@@ -1454,7 +1458,7 @@ function updateWaves(dt){
     if(bz.type==='boss2'){bz.scT-=dt;if(bz.scT<=0){bz.scT=13;makeNoise(bz.x,bz.z,55);SFX.groan(1,0);SFX.groan(.9,.3);G.shake=Math.max(G.shake,.35);toast('THE HOWLER screams - the dead are coming!','bad');}}
     else if(bz.type==='boss3'){bz.scT-=dt;if(bz.ch>0){bz.ch-=dt;if(bz.ch<=0)bz.speed=bz.baseSp;}else if(bz.scT<=0){bz.scT=11;bz.ch=2.3;bz.speed=8.2;SFX.groan(1,0);G.shake=Math.max(G.shake,.25);toast('THE JUGGERNAUT is charging!','bad');}}}
   G.spawnT-=dt;
-  if(G.spawnQ.length&&G.spawnT<=0&&G.alive<70){G.spawnT=.275;const type=G.spawnQ.shift();
+  if(G.spawnQ.length&&G.spawnT<=0&&G.alive<70){G.spawnT=G.hard?.19:.275;const type=G.spawnQ.shift();
     for(let i=0;i<30;i++){const a=rand(0,TAU),r=rand(36,48);const x=clamp(G.focus.x+Math.sin(a)*r,-84,84),z=clamp(G.focus.z+Math.cos(a)*r,-84,84);
       if(Math.hypot(x-G.focus.x,z-G.focus.z)<28||inFoot(x,z,2))continue;spawnZombie(type,x,z,true);break;}}
 }
@@ -1553,6 +1557,9 @@ function readInput(dt){
 }
 $('vol1').oninput=e=>setVol(e.target.value/100);$('vol2').oninput=e=>setVol(e.target.value/100);setVol();
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{if(AC&&AC.state==='suspended')AC.resume();}));
+G.hard=false;try{G.hard=localStorage.getItem('deadHoursHard')==='1';}catch(e){}
+function setDiffLabel(){$('diffBtn').textContent='DIFFICULTY: '+(G.hard?'HARD':'NORMAL');$('diffBtn').title=G.hard?'Food/water drain 1.7x, 45% more zombies and faster spawns, zombies have 60% more health and deal 50% more damage':'Standard survival';}
+setDiffLabel();$('diffBtn').onclick=()=>{G.hard=!G.hard;try{localStorage.setItem('deadHoursHard',G.hard?'1':'0');}catch(e){}setDiffLabel();};
 $('startBtn').onclick=()=>{startGame();tryLock();};
 $('resumeBtn').onclick=()=>resumeGame();
 $('quitBtn').onclick=()=>{startGame();tryLock();};
@@ -1614,13 +1621,13 @@ function updateHud(){
   const W=WEAPONS[P.weapon];setT('wep',W.name);setT('ammo',W.kind==='melee'?'--':'AMMO '+P.ammo[W.ammo]);
   updateHotbar();
   {const itxt='Disco (night club): '+(G.discoCd>0?fmt(G.discoCd):'READY');if(sv.items!==itxt){sv.items=itxt;hudEl.items.textContent=itxt;}}
-  {const bz=G.bosses.slice().reverse().find(q=>!q.dead);const sh=!!bz;if(sh!==!$('boss').hidden)$('boss').hidden=!sh;if(sh){setT('bossn',bz.T.boss);$('bossf').style.width=Math.max(0,bz.hp/bz.T.hp*100)+'%';}}
+  {const bz=G.bosses.slice().reverse().find(q=>!q.dead);const sh=!!bz;if(sh!==!$('boss').hidden)$('boss').hidden=!sh;if(sh){setT('bossn',bz.T.boss);$('bossf').style.width=Math.max(0,bz.hp/bz.maxHp*100)+'%';}}
   const it=G.interact;let txt='';
   if(it)txt=it.txt;
   if(G.t>=HELI_ARRIVE-8&&!G.heliLanded&&G.t<HELI_LEAVE&&!it)txt='Chopper lands soon - get to the helipad (center)';
   if(G.heliLanded&&Math.hypot(G.focus.x,G.focus.z)>7&&!it)txt='GET TO THE CHOPPER!';
   setT('ptxt',txt);
-  const prog=it?(it.type==='loot'?it.k.prog:it.type==='tree'?it.t.prog:0):0;hudEl.pbar.hidden=!(prog>0);if(prog>0)hudEl.pbar.firstElementChild.style.width=(prog*100)+'%';
+  const prog=it?(it.type==='loot'?it.k.prog:it.type==='tree'?it.t.prog:it.type==='car'?(it.car.rp||0):0):0;hudEl.pbar.hidden=!(prog>0);if(prog>0)hudEl.pbar.firstElementChild.style.width=(prog*100)+'%';
   const c=P.inCar;hudEl.carhud.hidden=!c;if(c){setT('spd',String(Math.round(Math.abs(c.speed)*3.6)));hudEl.fuelf.style.width=c.fuel+'%';hudEl.chpf.style.width=Math.max(0,c.hp)+'%';hudEl.chpf.style.background=c.hp<30?'#d8432f':'';}
   hudEl.vig.style.opacity=Math.min(1,Math.max(P.hurt*2,(40-P.hp)/40*.8));
   hudEl.cross.className=(I.aim||WEAPONS[P.weapon].kind==='gun'?'aim':'')+(G.hsT>0?' hs':'');
