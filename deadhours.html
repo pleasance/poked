@@ -955,7 +955,7 @@ function makeCarMesh(color){
   const glow=new THREE.Mesh(gm.geo(),VB);g.add(body,glow);g.userData={color,body,glow};return g;
 }
 CARSPAWN.forEach((s,i)=>{const mesh=makeCarMesh(s[3]);scene.add(mesh);CARS.push({id:i,x:s[0],z:s[1],h:s[2],speed:0,steer:0,hp:100,fuel:60,wrecked:false,occupied:false,mesh,smoke:0,hitT:0,sp:s});});
-function resetCar(c){c.x=c.sp[0];c.z=c.sp[1];c.h=c.sp[2];c.speed=0;c.steer=0;c.hp=100;c.fuel=rand(14,34);c.unlocked=false;c.wrecked=false;c.occupied=false;c.hitT=0;
+function resetCar(c){c.x=c.sp[0];c.z=c.sp[1];c.h=c.sp[2];c.speed=0;c.steer=0;c.hp=100;c.fuel=G.hard?rand(7,18):rand(14,34);c.unlocked=false;c.wrecked=false;c.occupied=false;c.hitT=0;
   c.mesh.userData.body.geometry=carGeo(c.mesh.userData.color,false);c.mesh.userData.glow.visible=true;}
 function carPts(c){const s=Math.sin(c.h),k=Math.cos(c.h);return [{x:c.x+s*1.3,z:c.z+k*1.3},{x:c.x-s*1.3,z:c.z-k*1.3}];}
 function resolveCars(p,r,except){let hit=false;
@@ -1029,7 +1029,7 @@ function makeNoise(x,z,r){for(const z2 of ZS){if(z2.dead||z2.aware||z2.calm>0)co
 function lerpAngle(a,b,t){return a+angDiff(a,b)*t;}
 function spawnZombie(type,x,z,aware){
   const T=ZT[type],h=makeZombie(type);scene.add(h.root);
-  const zb={type,T,h,x,z,vx:0,vz:0,kx:0,kz:0,yaw:rand(0,TAU),hp:T.hp*(G.hard?1.6:1),maxHp:T.hp*(G.hard?1.6:1),r:T.r,speed:rand(T.s0,T.s1),aware,cd:rand(.2,1),atk:0,dead:false,deadT:0,phase:rand(0,6),b:null,bt:0,
+  const zb={type,T,h,x,z,vx:0,vz:0,kx:0,kz:0,yaw:rand(0,TAU),hp:T.hp*(G.hard?1.6:1),maxHp:T.hp*(G.hard?1.6:1),r:T.r,speed:rand(T.s0,T.s1)*(G.hard?1.5:1),aware,cd:rand(.2,1),atk:0,dead:false,deadT:0,phase:rand(0,6),b:null,bt:0,
     detour:0,detourDir:1,wanderT:rand(0,3),wdx:0,wdz:0,ws:0,hitCd:0,stun:0,groanT:rand(2,8),sx:x,sz:z,st:0,stage:0,bashAnim:0,calm:0,decided:null};
   ZS.push(zb);return zb;
 }
@@ -1269,6 +1269,13 @@ const LOOT={
   clinic:[['bandage',50,[2,3]],['water',20,[1,2]],['food',8,[1,2]],['pistol',8,[6,9]],['none',6,[0,0]]],
   garage:[['fuel',30,[1,2]],['water',16,[1,2]],['food',8,[1,2]],['bandage',16,[1,2]],['planks',6,[1,2]],['pistol',10,[6,9]],['shotgun',4,[1,1]],['none',5,[0,0]]],
   vending:[['food',28,[1,2]],['water',50,[1,3]],['bandage',10,[1,1]],['none',8,[0,0]]]};
+const LOOT_H={
+  house:[['food',7,[1,1]],['water',11,[1,1]],['pistol',12,[7,12]],['bandage',22,[1,2]],['planks',6,[1,2]],['fuel',3,[1,1]],['shells',4,[3,5]],['shotgun',3,[1,1]],['none',6,[0,0]]],
+  armory:[['pistol',26,[10,16]],['shells',26,[5,8]],['shotgun',10,[1,1]],['food',3,[1,1]],['water',5,[1,1]],['bandage',16,[1,2]],['planks',3,[1,1]],['none',5,[0,0]]],
+  market:[['food',11,[1,2]],['water',17,[1,2]],['bandage',18,[1,2]],['planks',3,[1,1]],['pistol',8,[6,10]],['fuel',4,[1,1]],['shells',3,[3,4]],['shotgun',2,[1,1]],['none',3,[0,0]]],
+  clinic:[['bandage',50,[2,3]],['water',10,[1,1]],['food',4,[1,1]],['pistol',8,[6,9]],['none',6,[0,0]]],
+  garage:[['fuel',30,[1,2]],['water',8,[1,1]],['food',4,[1,1]],['bandage',16,[1,2]],['planks',6,[1,2]],['pistol',10,[6,9]],['shotgun',4,[1,1]],['none',5,[0,0]]],
+  vending:[['food',14,[1,1]],['water',25,[1,2]],['bandage',10,[1,1]],['none',20,[0,0]]]};
 function eatFood(){if(P.cans<=0){toast('No food - search for some','bad');return;}if(P.food>=95){toast('Not hungry');return;}P.cans--;P.food=Math.min(100,P.food+38);SFX.pickup();toast('Ate some food','good');}
 function drinkWater(){if(P.bottles<=0){toast('No water - search for some','bad');return;}if(P.water>=95){toast('Not thirsty');return;}P.bottles--;P.water=Math.min(100,P.water+42);SFX.pickup();toast('Drank some water','good');}
 function placeKeys(){
@@ -1284,7 +1291,7 @@ function giveLoot(k){
   if(k.key){P.keys++;pop('+1 Car key','big');toast('Found a car key! (single use)','good');}
   const gotSg=()=>{if(!P.have[2]){P.have[2]=true;P.ammo.shells+=6;P.weapon=2;pop('+ SHOTGUN','big');pop('+6 Shells');toast('Found a SHOTGUN! Press 3 to switch','good');}else{P.ammo.shells+=5;pop('+5 Shells');}};
   if(k.sg||(b.loot==='armory'&&!P.have[2])){gotSg();return;}
-  const tab=LOOT[k.vend?'vending':b.loot],rolls=k.vend?1:1+(Math.random()<.5?1:0);
+  const tab=(G.hard?LOOT_H:LOOT)[k.vend?'vending':b.loot],rolls=k.vend?1:1+(Math.random()<.5?1:0);
   for(let r=0;r<rolls;r++){let tot=0;for(const e of tab)tot+=e[1];let x=Math.random()*tot,pick=tab[0];for(const e of tab){if((x-=e[1])<=0){pick=e;break;}}
     const n=Math.round(rand(pick[2][0],pick[2][1]));
     switch(pick[0]){
@@ -1456,7 +1463,7 @@ function updateWaves(dt){
   }
   for(const bz of G.bosses){if(bz.dead)continue;
     if(bz.type==='boss2'){bz.scT-=dt;if(bz.scT<=0){bz.scT=13;makeNoise(bz.x,bz.z,55);SFX.groan(1,0);SFX.groan(.9,.3);G.shake=Math.max(G.shake,.35);toast('THE HOWLER screams - the dead are coming!','bad');}}
-    else if(bz.type==='boss3'){bz.scT-=dt;if(bz.ch>0){bz.ch-=dt;if(bz.ch<=0)bz.speed=bz.baseSp;}else if(bz.scT<=0){bz.scT=11;bz.ch=2.3;bz.speed=8.2;SFX.groan(1,0);G.shake=Math.max(G.shake,.25);toast('THE JUGGERNAUT is charging!','bad');}}}
+    else if(bz.type==='boss3'){bz.scT-=dt;if(bz.ch>0){bz.ch-=dt;if(bz.ch<=0)bz.speed=bz.baseSp;}else if(bz.scT<=0){bz.scT=11;bz.ch=2.3;bz.speed=8.2*(G.hard?1.5:1);SFX.groan(1,0);G.shake=Math.max(G.shake,.25);toast('THE JUGGERNAUT is charging!','bad');}}}
   G.spawnT-=dt;
   if(G.spawnQ.length&&G.spawnT<=0&&G.alive<70){G.spawnT=G.hard?.19:.275;const type=G.spawnQ.shift();
     for(let i=0;i<30;i++){const a=rand(0,TAU),r=rand(36,48);const x=clamp(G.focus.x+Math.sin(a)*r,-84,84),z=clamp(G.focus.z+Math.cos(a)*r,-84,84);
@@ -1558,7 +1565,7 @@ function readInput(dt){
 $('vol1').oninput=e=>setVol(e.target.value/100);$('vol2').oninput=e=>setVol(e.target.value/100);setVol();
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{if(AC&&AC.state==='suspended')AC.resume();}));
 G.hard=false;try{G.hard=localStorage.getItem('deadHoursHard')==='1';}catch(e){}
-function setDiffLabel(){$('diffBtn').textContent='DIFFICULTY: '+(G.hard?'HARD':'NORMAL');$('diffBtn').title=G.hard?'Food/water drain 1.7x, 45% more zombies and faster spawns, zombies have 60% more health and deal 50% more damage':'Standard survival';}
+function setDiffLabel(){$('diffBtn').textContent='DIFFICULTY: '+(G.hard?'HARD':'NORMAL');$('diffBtn').title=G.hard?'Less fuel in cars, much less food/water loot, food/water drain 1.7x, 45% more zombies and faster spawns, zombies have 60% more health, deal 50% more damage and move 50% faster':'Standard survival';}
 setDiffLabel();$('diffBtn').onclick=()=>{G.hard=!G.hard;try{localStorage.setItem('deadHoursHard',G.hard?'1':'0');}catch(e){}setDiffLabel();};
 $('startBtn').onclick=()=>{startGame();tryLock();};
 $('resumeBtn').onclick=()=>resumeGame();
