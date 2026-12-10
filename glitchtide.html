@@ -49,6 +49,7 @@ h1{font-size:clamp(36px,10vw,60px);line-height:1;text-shadow:4px 0 var(--pink),-
 table{margin:10px auto;text-align:left;border-collapse:collapse;font-size:14px}
 td{padding:2px 8px;vertical-align:top}td:first-child{font-weight:700;white-space:nowrap}
 .go{font:700 22px Fredoka,system-ui,sans-serif;background:var(--pink);color:#fff;border:3px solid var(--ink);border-radius:30px;padding:9px 34px;cursor:pointer;margin:8px 4px 0;box-shadow:0 5px 0 var(--ink)}
+.vol{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:10px;font-size:13px}.vol label{display:flex;align-items:center;gap:6px}.vol input{width:110px;accent-color:#ff4f9a}
 .dh{font-size:12px;margin-top:6px;opacity:.8;min-height:15px}
 .alt{font:500 14px Fredoka,system-ui,sans-serif;background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:20px;padding:6px 12px;cursor:pointer;margin:12px 3px 0}
 @media (max-width:720px){#boss{top:calc(142px + env(safe-area-inset-top));width:70vw}}
@@ -81,7 +82,7 @@ td{padding:2px 8px;vertical-align:top}td:first-child{font-weight:700;white-space
     <button class="go" id="play">Play</button><br>
     <div style="font-size:12px;margin-top:8px">Jump to a stage</div>
     <button class="alt" data-s="0" style="margin-top:4px">1 Candy Cove</button><button class="alt" data-s="1" style="margin-top:4px">2 Haunted Hollow</button><button class="alt" data-s="2" style="margin-top:4px">3 Planet Zorp</button><br>
-    <button class="alt" data-t="fx"></button><button class="alt" data-t="snd"></button><button class="alt" data-t="mus"></button><button class="alt" data-t="diff"></button><div class="dh"></div>
+    <button class="alt" data-t="fx"></button><button class="alt" data-t="snd"></button><button class="alt" data-t="mus"></button><button class="alt" data-t="diff"></button><div class="dh"></div><div class="vol"><label>Music <input type="range" min="0" max="100" data-v="vmus"></label><label>Sound <input type="range" min="0" max="100" data-v="vsnd"></label></div>
     <table id="help"></table>
   </div>
 </div>
@@ -89,7 +90,7 @@ td{padding:2px 8px;vertical-align:top}td:first-child{font-weight:700;white-space
 <div id="pause" class="screen hidden">
   <div class="card pill"><h1>Paused</h1>
     <button class="go" id="resume">Resume</button><button class="go" id="restart">Restart stage</button><button class="go" id="tomenu">Main menu</button><br>
-    <button class="alt" data-t="fx"></button><button class="alt" data-t="snd"></button><button class="alt" data-t="mus"></button><button class="alt" data-t="diff"></button><div class="dh"></div>
+    <button class="alt" data-t="fx"></button><button class="alt" data-t="snd"></button><button class="alt" data-t="mus"></button><button class="alt" data-t="diff"></button><div class="dh"></div><div class="vol"><label>Music <input type="range" min="0" max="100" data-v="vmus"></label><label>Sound <input type="range" min="0" max="100" data-v="vsnd"></label></div>
   </div>
 </div>
 
@@ -110,7 +111,8 @@ const isTouch=matchMedia('(pointer:coarse)').matches;
 document.body.classList.toggle('touch',isTouch);
 
 /* ---------- settings ---------- */
-const opt={fx:!matchMedia('(prefers-reduced-motion:reduce)').matches,snd:true,mus:true,diff:1};
+const opt={fx:!matchMedia('(prefers-reduced-motion:reduce)').matches,snd:true,mus:true,diff:1,vmus:.8,vsnd:.8};
+const MG=()=>Math.max(.0001,.55*opt.vmus);
 const DIFF=[{n:'chill',hp:.5,dmg:.5,gap:1.15,heal:30,drop:.15,sp:1,cap:14,mc:7},{n:'normal',hp:1,dmg:1,gap:1,heal:30,drop:.15,sp:1,cap:14,mc:7},{n:'hard',hp:1.45,dmg:1.4,gap:.82,heal:15,drop:.08,sp:1.08,cap:18,mc:9}];
 const DF=()=>DIFF[opt.diff];
 const DESC=['Half damage and half health foes.','The intended challenge.','Tougher, faster foes, quicker waves, fewer hearts and less healing between waves.'];
@@ -118,6 +120,9 @@ function labels(){document.querySelectorAll('[data-t]').forEach(b=>{const k=b.da
   b.textContent=k==='fx'?'Glitch FX: '+(opt.fx?'on':'off'):k==='snd'?'Sound: '+(opt.snd?'on':'off'):k==='mus'?'Music: '+(opt.mus?'on':'off'):'Difficulty: '+DF().n;});
   document.querySelectorAll('.dh').forEach(d=>d.textContent=DESC[opt.diff]);}
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const k=b.dataset.t;if(k==='diff')opt.diff=(opt.diff+1)%3;else opt[k]=!opt[k];labels();if(k==='mus'||k==='snd'){if(opt.mus||opt.snd)audioInit();if(k==='mus')Mus.sync();}});
+document.querySelectorAll('[data-v]').forEach(r=>{const k=r.dataset.v;r.oninput=()=>{opt[k]=r.value/100;document.querySelectorAll(`[data-v=${k}]`).forEach(o=>o.value=r.value);
+  if(k==='vmus'&&ac&&mbus&&Mus.on){const t=ac.currentTime;mbus.gain.cancelScheduledValues(t);mbus.gain.setValueAtTime(mbus.gain.value,t);mbus.gain.linearRampToValueAtTime(MG(),t+.05);}
+  if(k==='vsnd'&&(r._t||0)<performance.now()-120){r._t=performance.now();audioInit();beep(500,900,.12,'triangle',.08);}};r.value=opt[k]*100;});
 labels();
 $('#help').innerHTML=(isTouch?[
  ['Left stick','Move'],['Drag screen','Look around'],['SPRAY','Water jets (hold, aim assisted)'],['JUMP','Jump, double jump']]:[
@@ -135,7 +140,7 @@ function beep(f,to,dur,type='sine',vol=.08){
   if(!opt.snd||!ac)return;
   const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
   o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+dur);
-  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  g.gain.setValueAtTime(Math.max(.0002,vol*opt.vsnd/.8),t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
   o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur);
 }
 
@@ -146,7 +151,7 @@ const mf=m=>440*Math.pow(2,(m-69)/12);
 const dm=(root,sc,d)=>{const n=sc.length;return root+sc[((d%n)+n)%n]+12*Math.floor(d/n);};
 let mbus=null,dly=null,noiseBuf=null;
 function buildGraph(){
-  mbus=ac.createGain();mbus.gain.value=.55;
+  mbus=ac.createGain();mbus.gain.value=MG();
   const comp=ac.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=4;comp.attack.value=.005;comp.release.value=.2;
   mbus.connect(comp);comp.connect(ac.destination);
   dly=ac.createDelay(1);dly.delayTime.value=.3;
@@ -312,7 +317,7 @@ function schedStep(t){
 const Mus={on:false,stage:0,boss:false,key:60,sec:null,bar:0,step:0,nextT:0,force:false,timer:null,
   start(stage,boss){
     if(!opt.mus||!audioInit())return;this.stop(true);this.stage=stage;this.boss=!!boss;this.key=pick(TH[stage].keys);this.sec=null;this.bar=0;this.step=0;this.force=false;this.on=true;
-    const t=ac.currentTime;this.nextT=t+.12;mbus.gain.cancelScheduledValues(t);mbus.gain.setValueAtTime(.0001,t);mbus.gain.linearRampToValueAtTime(.55,t+.6);
+    const t=ac.currentTime;this.nextT=t+.12;mbus.gain.cancelScheduledValues(t);mbus.gain.setValueAtTime(.0001,t);mbus.gain.linearRampToValueAtTime(MG(),t+.6);
     this.timer=setInterval(()=>this.tick(),30);},
   tick(){if(!this.on||!ac||ac.state!=='running')return;if(this.nextT<ac.currentTime-.05)this.nextT=ac.currentTime+.05;
     while(this.nextT<ac.currentTime+.14){schedStep(this.nextT);this.nextT+=stepDur();}},
@@ -323,7 +328,7 @@ const Mus={on:false,stage:0,boss:false,key:60,sec:null,bar:0,step:0,nextT:0,forc
 };
 function jingle(win){
   if(!opt.mus||!audioInit())return;
-  const t=ac.currentTime+.4;mbus.gain.setValueAtTime(.0001,t-.05);mbus.gain.linearRampToValueAtTime(.55,t);
+  const t=ac.currentTime+.4;mbus.gain.setValueAtTime(.0001,t-.05);mbus.gain.linearRampToValueAtTime(MG(),t);
   (win?[0,4,7,12,16,19,24,28]:[0,-2,-5,-9,-14]).forEach((n,i)=>{tone(mf(72+n),t+i*(win?.11:.2),win?.55:.8,win?'triangle':'sine',.13,{send:.3});if(win)tone(mf(60+n),t+i*.11,.5,'square',.04,{fc:2500});});
   if(win)D.crash(t+.8,.1);
 }
