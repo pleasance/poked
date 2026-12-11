@@ -28,6 +28,6 @@ the games are sometimes flawed, but often fun & cute! these are my favorites out
 
 - **Glitchfall** (glitchfall.html): glitchy puzzle game
 
-- **Glitch Hop** (glitch_hop.html): glitchy frogger-like game
+- **Glitch Visualizer** (glitchvisualizer.html): music visualizer
 
 - **Static Skies** (static.html): mini roguelike dungeon crawler
