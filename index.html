@@ -2,7 +2,6 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="description" content="retro inspired browser games made by Claude">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pixel Arcade</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
@@ -49,10 +48,10 @@
   @keyframes blink { 50% { opacity: 0; } }
 
   .grid {
-    max-width: 1000px;
+    max-width: 1180px;
     margin: 0 auto;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: 22px;
   }
   .card {
@@ -96,6 +95,7 @@
   }
   .card:hover .play { background: #ff6fae; }
 
+  @media (max-width: 1150px) { .grid { grid-template-columns: repeat(3, 1fr); } }
   @media (max-width: 700px) { .grid { grid-template-columns: repeat(2, 1fr); } }
 
   footer { text-align: center; font-size: 11px; margin-top: 40px; line-height: 2; }
@@ -126,23 +126,28 @@
      url   – link to the game
      desc  – short description
      color – one of: pink, mint, lemon, sky, lilac, peach
-     icon  – one of: heart, star, ghost, mushroom, gem, cat
+     icon  – one of: heart, star, ghost, mushroom, gem, cat, bunny,
+                 crown, rocket, icecream, flower, fish, apple, robot, alien, ufo,
+                 controller, joystick, sword, shield, potion, coin, trophy, bomb, dice, chest
    To add a game, copy a line and change the values.
    To remove one, delete its line.
    ============================================================ */
 const GAMES = [
+  { name: "Moodstar Mira", url: "moodstar_mira.html",                            desc: "platformer with mood abilities",        color: "lilac", icon: "flower" },
+  { name: "Dream Dive", url: "dreamdive.html",                           desc: "30 minigames",       color: "peach", icon: "controller" },
   { name: "Overdue Invasion",     url: "overdue.html", desc: "alien crashed in a video store",       color: "mint",  icon: "ufo" },
   { name: "Hex Drop", url: "hex.html",                            desc: "puzzle game",        color: "lilac", icon: "ghost" },
   { name: "Storm Warren",    url: "storm.html",                               desc: "storms are scary for bunnies",     color: "pink",  icon: "bunny" },
-  { name: "Moodstar Mira", url: "moodstar_mira.html",                            desc: "platformer with mood abilities",        color: "lilac", icon: "flower" },
-  { name: "Glitch Hop",    url: "glitch_hop.html",                            desc: "glitchy frogger-like game",             color: "sky",   icon: "mushroom" },
+  { name: "Glitch Visualizer",    url: "glitchvisualizer.html",                            desc: "music visualizer",             color: "sky",   icon: "heart" },
   { name: "Tiny Taxi Town", url: "taxi.html",                           desc: "taxi sim",       color: "peach", icon: "rocket" },
   { name: "Glitchfall",       url: "glitchfall.html",                           desc: "glitchy puzzle game", color: "lemon", icon: "gem" },
   { name: "Bunny Dash",     url: "dash.html", desc: "collect carrots",       color: "mint",  icon: "bunny" },
-  { name: "Static Skies",       url: "static.html",                           desc: "mini roguelike dungeon crawler", color: "lemon", icon: "flower" },
   { name: "Saucer Hullabaloo",    url: "saucer.html",                            desc: "cartoon shmup",              color: "pink",  icon: "alien" },
   { name: "Glitch Kart GP",    url: "kart.html",                           desc: "kart racer",                        color: "mint",  icon: "crown" },
   { name: "Plonkton",  url: "plonkton.html",                    desc: "interactive music game",      color: "sky",   icon: "fish" },
+  { name: "Glitch Tide",     url: "glitchtide.html",                            desc: "water dancer",        color: "pink",  icon: "potion" },
+  { name: "Hush Bunny", url: "hushbunny.html",                        desc: "dream diary",            color: "mint",  icon: "bunny" },
+  { name: "Static Skies",       url: "static.html",                           desc: "mini roguelike dungeon crawler", color: "lemon", icon: "flower" },
 ];
 /* ============================================================ */
 
@@ -311,6 +316,122 @@ const SPRITES = {
     "oooooooooo",
     "..o.oo.o..",
     "..y.yy.y..",
+  ],
+  controller: [
+    ".oooooooo.",
+    "obbbbbbbbo",
+    "obbwbbbybo",
+    "obwwwbybyo",
+    "obbwbbbybo",
+    "oobbbbbboo",
+    ".oo....oo.",
+  ],
+  joystick: [
+    "...orro...",
+    "..orrrro..",
+    "..orrrro..",
+    "...orro...",
+    "....oo....",
+    "....oo....",
+    "oooooooooo",
+    "obbbbbbbbo",
+    "obbrbbyybo",
+    "oooooooooo",
+  ],
+  sword: [
+    "....oo....",
+    "...owwo...",
+    "...owwo...",
+    "...owwo...",
+    "...owwo...",
+    "oooowwoooo",
+    "oyyyyyyyyo",
+    "oooonnoooo",
+    "...onno...",
+    "...onno...",
+    "....oo....",
+  ],
+  shield: [
+    ".oooooooo.",
+    "obbbbbbbbo",
+    "obwwbbbbbo",
+    "obbbbyybbo",
+    "obbbbyybbo",
+    ".obbbbbbo.",
+    "..obbbbo..",
+    "...obbo...",
+    "....oo....",
+  ],
+  potion: [
+    "...onno...",
+    "....oo....",
+    "...owwo...",
+    "..owwwwo..",
+    ".oppppppo.",
+    "oppwppppro",
+    "oppppppppo",
+    "oppppppppo",
+    ".oppppppo.",
+    "..oooooo..",
+  ],
+  coin: [
+    "..oooooo..",
+    ".oyyyyyyo.",
+    "oyywyyyyyo",
+    "oyyyooyyyo",
+    "oyyyooyyyo",
+    "oyyyooyyyo",
+    "oyyyyyyyyo",
+    ".oyyyyyyo.",
+    "..oooooo..",
+  ],
+  trophy: [
+    "oooooooooo",
+    "oyyyyyyyyo",
+    "oyywyyyyyo",
+    "ooyywyyyoo",
+    "..oyyyyo..",
+    "...oyyo...",
+    "....oo....",
+    "....oo....",
+    "..oooooo..",
+    "..onnnno..",
+    "..oooooo..",
+  ],
+  bomb: [
+    "......y.y.",
+    ".......yo.",
+    "......oo..",
+    "..oooooo..",
+    ".obbbbbbo.",
+    "obwbbbbbbo",
+    "obwbbbbbbo",
+    "obbbbbbbbo",
+    ".obbbbbbo.",
+    "..oooooo..",
+  ],
+  dice: [
+    "oooooooooo",
+    "owwwwwwwwo",
+    "owrwwwwrwo",
+    "owwwwwwwwo",
+    "owwwrrwwwo",
+    "owwwrrwwwo",
+    "owwwwwwwwo",
+    "owrwwwwrwo",
+    "owwwwwwwwo",
+    "oooooooooo",
+  ],
+  chest: [
+    "..oooooo..",
+    ".onnnnnno.",
+    "onnnnnnnno",
+    "oooooooooo",
+    "onnnyynnno",
+    "onnnyynnno",
+    "onnnnnnnno",
+    "onnnnnnnno",
+    "oooooooooo",
   ],
   bunny: [
     ".oo....oo.",
