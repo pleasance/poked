@@ -111,7 +111,7 @@ h2{font-family:'Press Start 2P',monospace;font-size:clamp(20px,4vw,34px);margin-
 </style>
 <div id="menu" class="ov"><div class="card">
   <h1>DEAD HOURS</h1>
-  <div class="sub">Hold out for 15 minutes. Loot, barricade, drive. Reach the chopper before it leaves. You start with a baseball bat.</div>
+  <div class="sub">Hold out for 15 minutes and kill at least 30 zombies (100 on hard) or the chopper won't come. Loot, barricade, drive. Reach the chopper before it leaves. You start with a baseball bat.</div>
   <div class="cols">
     <div class="col"><h3>KEYBOARD + MOUSE</h3>
       <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp;<kbd>Shift</kbd> sprint<br>
@@ -915,7 +915,7 @@ function engineSet(sp,thr){if(!engine||!AC)return;const t=AC.currentTime,f=34+Ma
 function engineStop(){if(engine&&AC){const e=engine;engine=null;try{e.g.gain.setTargetAtTime(0,AC.currentTime,.08);e.o1.stop(AC.currentTime+.4);e.o2.stop(AC.currentTime+.4);}catch(x){}}}
 
 /* ============ STATE ============ */
-const HELI_ARRIVE=855,HELI_LEAVE=900;
+let HELI_ARRIVE=855,HELI_LEAVE=900;const KILL_REQ=()=>G.hard?100:30;
 const WAVES=(()=>{const T0=[6,70,140,210,280,350,420,490,560,630,700,770,832],N=[8,11,14,18,22,26,30,34,38,42,46,50,56],B=[0,0,0,1,1,2,2,3,3,4,4,5,6];
   return T0.map((t,i)=>({t,n:N[i],run:Math.min(.42,i*.035),brute:B[i],final:i===12}));})();
 const G={state:'menu',t:0,kills:0,looted:0,wave:0,spawnQ:[],spawnT:0,alive:0,focus:{x:0,z:0},focusB:null,focusCar:null,shake:0,pad:false,endT:0,reason:'',bashT:0,noiseT:0,heliLanded:false,menuT:0,msgAmmo:0};
@@ -1418,7 +1418,7 @@ function setBest(v){try{localStorage.setItem(bestKey,String(v));}catch(e){}}
 function resetGame(){
   for(const z of ZS)scene.remove(z.h.root);ZS.length=0;
   for(const z of (G.bosses||[]))if(z.label){scene.remove(z.label.sp);z.label=null;}
-  Object.assign(G,{bosses:[],disco:0,discoCd:0,bossIdx:0,boss:null,bonus:0,t:0,kills:0,looted:0,wave:0,spawnQ:[],spawnT:0,endT:0,reason:'',heliLanded:false,_hs:false,shake:0,focusCar:null,focusB:null});
+  HELI_ARRIVE=855;HELI_LEAVE=900;Object.assign(G,{_held:false,_qm:false,bosses:[],disco:0,discoCd:0,bossIdx:0,boss:null,bonus:0,t:0,kills:0,looted:0,wave:0,spawnQ:[],spawnT:0,endT:0,reason:'',heliLanded:false,_hs:false,shake:0,focusCar:null,focusB:null});
   Object.assign(P,{x:START.x,z:START.z,vx:0,vz:0,yaw:Math.PI/2,faceYaw:0,faceT:0,hp:100,stamina:100,exhausted:false,cd:0,atk:0,kick:0,weapon:0,have:[true,true,false],bandage:1,planks:2,fuel:0,food:100,water:100,cans:1,bottles:1,keys:0,inCar:null,searching:false,dead:false,hurt:0});
   P.ammo.pistol=10;P.ammo.shells=0;PH.root.visible=true;PH.root.rotation.set(0,P.yaw,0);
   cam.yaw=Math.PI/2;cam.pitch=.3;cam.d=7.6;engineStop();
@@ -1435,7 +1435,7 @@ function resetGame(){
 }
 function startGame(){
   initAudio();startAmbience();ambLevel(muted?0:.16);resetGame();G.state='play';$('menu').hidden=true;$('endv').hidden=true;$('pausev').hidden=true;$('hud').hidden=false;
-  toast('You grip a baseball bat. Loot, barricade, survive.');banner(G.hard?'HARD - SURVIVE 15:00':'SURVIVE 15:00');setTimeout(()=>toast('Press '+K('use')+' near a glowing crate to search'),1400);setTimeout(()=>toast('Cars are locked - find keys. Food and water run out!'),3600);
+  toast('You grip a baseball bat. Loot, barricade, survive.');banner(G.hard?'HARD - SURVIVE 15:00':'SURVIVE 15:00');setTimeout(()=>toast('Press '+K('use')+' near a glowing crate to search'),1400);setTimeout(()=>toast('Cars are locked - find keys. Food and water run out!'),3600);setTimeout(()=>toast('The chopper only comes once you have '+KILL_REQ()+' kills'),5800);
 }
 let wasLocked=false;
 function pauseGame(){if(G.state!=='play')return;G.state='paused';$('pausev').hidden=false;engineSet(0,0);try{document.exitPointerLock();}catch(e){}}
@@ -1566,7 +1566,7 @@ function readInput(dt){
 $('vol1').oninput=e=>setVol(e.target.value/100);$('vol2').oninput=e=>setVol(e.target.value/100);setVol();
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{if(AC&&AC.state==='suspended')AC.resume();}));
 G.hard=false;try{G.hard=localStorage.getItem('deadHoursHard')==='1';}catch(e){}
-function setDiffLabel(){$('diffBtn').textContent='DIFFICULTY: '+(G.hard?'HARD':'NORMAL');$('diffBtn').title=G.hard?'Less fuel in cars, much less food/water loot, food/water drain 1.7x, 45% more zombies and faster spawns, zombies have 60% more health, deal 50% more damage and move 50% faster':'Standard survival';}
+function setDiffLabel(){$('diffBtn').textContent='DIFFICULTY: '+(G.hard?'HARD':'NORMAL');$('diffBtn').title=G.hard?'Less fuel in cars, much less food/water loot, food/water drain 1.7x, 45% more zombies and faster spawns, zombies have 60% more health, deal 50% more damage and move faster. The chopper needs 100 kills instead of 30':'Standard survival';}
 setDiffLabel();$('diffBtn').onclick=()=>{G.hard=!G.hard;try{localStorage.setItem('deadHoursHard',G.hard?'1':'0');}catch(e){}setDiffLabel();};
 $('startBtn').onclick=()=>{startGame();tryLock();};
 $('resumeBtn').onclick=()=>resumeGame();
@@ -1621,9 +1621,11 @@ function fmt(s){s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%
 function updateHud(){
   hudEl.hpf.style.width=P.hp+'%';setT('hpt',String(Math.ceil(P.hp)));hudEl.stf.style.width=P.stamina+'%';
   hudEl.stf.style.background=P.exhausted?'#a33':'';hudEl.foodf.style.width=P.food+'%';hudEl.waterf.style.width=P.water+'%';hudEl.foodf.parentElement.classList.toggle('low',P.food<25);hudEl.waterf.parentElement.classList.toggle('low',P.water<25);
-  setT('clock',fmt(HELI_LEAVE-G.t));
+  const kreq=KILL_REQ(),kleft=Math.max(0,kreq-G.kills);
+  setT('clock',G._held&&kleft>0?'KILL '+kleft:fmt(HELI_LEAVE-G.t));
   const wv=Math.min(G.wave,WAVES.length);let ph='WAVE '+wv+'/'+WAVES.length;
-  if(G.t<HELI_ARRIVE)ph+='  -  chopper in '+fmt(HELI_ARRIVE-G.t);else ph+='  -  REACH THE PAD!';
+  if(G._held&&kleft>0)ph+='  -  KILL '+kleft+' MORE TO CALL THE CHOPPER';else if(G.t<HELI_ARRIVE)ph+='  -  chopper in '+fmt(HELI_ARRIVE-G.t);else ph+='  -  REACH THE PAD!';
+  if(kleft>0&&!G._held)ph+='  -  kills '+G.kills+'/'+kreq;
   setT('phase',ph);hudEl.phase.style.color=G.t>=HELI_ARRIVE?'#ff6b5a':'';
   setT('kills',String(G.kills));setT('alive',String(G.alive+G.spawnQ.length));
   const W=WEAPONS[P.weapon];setT('wep',W.name);setT('ammo',W.kind==='melee'?'--':'AMMO '+P.ammo[W.ammo]);
@@ -1652,9 +1654,14 @@ function updateHud(){
 function update(dt){
   G.t+=dt;
   G.focus.x=P.inCar?P.inCar.x:P.x;G.focus.z=P.inCar?P.inCar.z:P.z;G.focusCar=P.inCar;G.focusB=P.inCar?null:P.building;
-  applySky(clamp(G.t/HELI_LEAVE,0,1));placeSun(clamp(G.t/HELI_LEAVE,0,1),G.focus.x,G.focus.z);
+  applySky(clamp(G.t/900,0,1));placeSun(clamp(G.t/900,0,1),G.focus.x,G.focus.z);
   updateAtmos(dt);ambTick(dt);
   if(!P.dead&&P.hp<35){P.hb=(P.hb||0)-dt;if(P.hb<=0){SFX.heart();P.hb=.7+P.hp/60;}}
+  {const req=KILL_REQ();
+   if(G.kills<req&&G.t>=HELI_ARRIVE-22){HELI_ARRIVE=G.t+22;HELI_LEAVE=HELI_ARRIVE+45;
+     if(!G._held){G._held=true;banner('CHOPPER ON HOLD');toast('The chopper will not come until you kill '+req+' zombies ('+G.kills+'/'+req+')','bad');SFX.horn();}
+     if(!G.spawnQ.length&&G.alive<30)for(let i=0;i<8;i++)G.spawnQ.push(Math.random()<.35?'runner':'walker');}
+   else if(G._held&&!G._qm&&G.kills>=req){G._qm=true;toast(req+' kills - the chopper is on its way!','good');}}
   updateWaves(dt);
   updatePlayer(dt);
   for(const c of CARS)updateCar(c,dt);
