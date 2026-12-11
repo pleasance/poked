@@ -8,6 +8,12 @@ the games are sometimes flawed, but often fun & cute! these are my favorites out
 
 - **Glitch Kart GP** (kart.html): kart racer
 
+- **Glitch Tide** (glitchtide.html): water dancer third person shooter
+
+- **Hush Bunny** (hushbunny.html): dream diary
+ 
+- **Dream Dive** (dreamdive.html): 30 minigames
+
 - **Storm Warren** (storm.html): storms are scary for bunnies
 
 - **Tiny Taxi Town** (taxi.html): taxi sim
