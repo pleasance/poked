@@ -703,9 +703,9 @@ function makeCarMesh(type,c){const S=CARSPEC[type],L=S.L,Wd=S.W;
   if(type==='police'){for(const [x,cc] of [[-.33,'#ff2a2a'],[.33,'#2a6aff']]){const m=new THREE.Mesh(new THREE.BoxGeometry(.58,.22,.38),basic(cc));m.position.set(x,1.78,-.3);root.add(m);lights.push(m);}}
   scene.add(root);return {root,mesh,lights};}
 
-const cars=[];
+const cars=[];let UID=0;
 function spawnCar(type,x,z,h,ai,color){const S=CARSPEC[type];const col_=color||(type==='taxi'?'#f2c21a':type==='ambulance'?'#f4f4f4':pick(CARCOL));const m=makeCarMesh(type,col_);
-  const c={type,col:col_,...m,x,z,h,vx:0,vz:0,ai,hp:100,L:S.L,r:S.W/2+.05,max:S.max,acc:S.acc,turn:S.turn,i:0,j:0,d:0,cruise:rr(8.5,11),stuck:0,rev:0,siren:false,wreck:false,fire:0,radio:Math.floor(rnd()*5),fs:0,smokeT:0,dead:false,seen:0};
+  const c={type,col:col_,...m,x,z,h,vx:0,vz:0,ai,hp:100,L:S.L,r:S.W/2+.05,max:S.max,acc:S.acc,turn:S.turn,i:0,j:0,d:0,cruise:rr(8.5,11),stuck:0,siren:false,wreck:false,fire:0,radio:Math.floor(rnd()*5),uid:++UID,ghost:0,ghostAll:0,stuckT:0,wallT:0,rev:0,fs:0,smokeT:0,dead:false,seen:0};
   cars.push(c);syncCar(c);return c;}
 function syncCar(c){c.root.position.set(c.x,groundY(c.x,c.z),c.z);c.root.rotation.y=c.h;}
 function groundY(x,z){return (x>178&&x<214.5&&z>PIER.z0&&z<PIER.z1)?.5:0;}
@@ -1031,12 +1031,33 @@ function aiDrive(c,dt,mode){let L=lane(c),s=(c.x-L.ax)*L.dx+(c.z-L.az)*L.dz;cons
   const want=Math.atan2(tx-c.x,tz-c.z),diff=wrapA(want-c.h),steer=clamp(diff*2.2,-1,1);
   let target=mode==='chase'?c.max*.75:c.cruise;if(Math.abs(diff)>.5)target=Math.min(target,mode==='chase'?12:5.5);
   // obstacles
-  const fx=Math.sin(c.h),fz=Math.cos(c.h);let block=99;
-  const chk=(x,z,rad)=>{const dx=x-c.x,dz=z-c.z,a=dx*fx+dz*fz,b=Math.abs(dx*fz-dz*fx);if(a>0&&a<11&&b<rad)block=Math.min(block,a);};
-  for(const o of cars)if(o!==c)chk(o.x,o.z,2.4);if(mode!=='chase'){for(const p of peds)if(p.state!=='down')chk(p.x,p.z,1.6);if(!player.car)chk(player.x,player.z,1.6);}
+  const fx=Math.sin(c.h),fz=Math.cos(c.h);let block=99,blockStatic=false;
+  const chk=(x,z,rad,st)=>{const dx=x-c.x,dz=z-c.z,a=dx*fx+dz*fz,b=Math.abs(dx*fz-dz*fx);if(a>0&&a<11&&b<rad){if(a<block){block=a;blockStatic=!!st;}}};
+  if(c.ghost>0)c.ghost-=dt;if(c.ghostAll>0)c.ghostAll-=dt;
+  if(mode==='chase'){for(const o of cars)if(o!==c)chk(o.x,o.z,2.4);}
+  else{
+    for(const o of cars){if(o===c)continue;const ox=o.x-c.x,oz=o.z-c.z;if(ox*ox+oz*oz>225)continue;
+      const npc=o.ai==='traffic'&&!o.wreck;
+      if(c.ghostAll>0)continue;if(c.ghost>0&&npc)continue;
+      if(!npc){chk(o.x,o.z,2.4,o.ai==='parked'||o.wreck);continue;}
+      const dot=Math.sin(o.h)*fx+Math.cos(o.h)*fz;
+      if(dot>=.6)chk(o.x,o.z,2.4);                       // same direction: follow
+      else if(dot<=-.5)chk(o.x,o.z,1.7);                 // oncoming: lanes are separate
+      else if(o.uid<c.uid){chk(o.x,o.z,2.3);chk(o.x+o.vx*.8,o.z+o.vz*.8,2.3);} // crossing: higher id yields, so nobody deadlocks
+    }
+    for(const p of peds)if(p.state!=='down')chk(p.x,p.z,1.6);if(!player.car)chk(player.x,player.z,1.6);}
   if(block<99)target=Math.min(target,Math.max(0,(block-4.5)*1.6));
+  if(c.rev>0){c.rev-=dt;carPhysics(c,-1,-steer,false,dt);return;}
   const thr=clamp((target-c.fs)*.6,-1,1);carPhysics(c,thr,steer,false,dt);
-  if(block<6&&c.fs<1)c.waitT=(c.waitT||0)+dt;else c.waitT=0;if(c.waitT>4&&mode!=='chase'&&chance(.01)&&Math.hypot(c.x-player.x,c.z-player.z)<40)sfx('horn',.3);}
+  if(mode==='chase')return;
+  // unstick: waiting in a jam -> ghost through other NPCs, stuck on scenery -> back up, hopelessly stuck -> remove / pass through
+  if(block<7&&Math.abs(c.fs)<1.2)c.waitT=(c.waitT||0)+dt;else c.waitT=0;
+  if(c.waitT>3&&!c.ghost){c.ghost=3;c.waitT=0;}
+  if(thr>.3&&Math.abs(c.fs)<.8&&block>8){c.wallT+=dt;if(c.wallT>1.4){c.rev=1.3;c.wallT=0;}}else c.wallT=0;
+  if(Math.abs(c.fs)<1&&target>2)c.stuckT+=dt;else if(Math.abs(c.fs)>3)c.stuckT=0;
+  if(c.stuckT>8&&Math.hypot(c.x-player.x,c.z-player.z)>50)c.kill=true;
+  else if(c.stuckT>12){c.ghostAll=3;c.stuckT=6;}
+}
 function policeDrive(c,dt){const d=Math.hypot(player.x-c.x,player.z-c.z);
   if(d>38){aiDrive(c,dt,'chase');return;}
   const tv=player.car?player.car:player;const tx=player.x+(tv.vx||0)*.4,tz=player.z+(tv.vz||0)*.4;
@@ -1050,16 +1071,17 @@ function updateCars(dt){
     else if(c.ai==='traffic'&&!c.wreck)aiDrive(c,dt,'cruise');
     else if(c.ai==='police'&&!c.wreck)policeDrive(c,dt);
     else carPhysics(c,0,0,true,dt);
+    if(c.kill){removeCar(c);continue;}
     if(c.fire>0){c.fire-=dt;if(chance(.6))spawnP(chance(.5)?'fire':'fire2',c.x+rr(-.8,.8),1.2,c.z+rr(-.8,.8),rr(-.5,.5),rr(2,4),rr(-.5,.5),.5,rr(.3,.6));if(c.fire<=0)explode(c);}
     else if(!c.wreck&&c.hp<35){c.smokeT-=dt;if(c.smokeT<0){c.smokeT=.12;const fx=Math.sin(c.h),fz=Math.cos(c.h);spawnP(c.hp<15?'dark':'smoke',c.x+fx*1.6,1.3,c.z+fz*1.6,rr(-.3,.3),1.6,rr(-.3,.3),1.2,.5);}}
     if(c.lights.length){const on=c.siren;const f=Math.floor(state.time*6)%2;c.lights[0].visible=c.lights[1].visible=true;c.lights[0].material.color.set(on&&f?'#ff2a2a':on?'#5a1010':'#a03030');c.lights[1].material.color.set(on&&!f?'#2a6aff':on?'#10205a':'#3050a0');}
   }
   // car-car
-  for(let a=0;a<cars.length;a++)for(let b=a+1;b<cars.length;b++){const A=cars[a],B=cars[b];if(Math.abs(A.x-B.x)>6||Math.abs(A.z-B.z)>6)continue;
+  for(let a=0;a<cars.length;a++)for(let b=a+1;b<cars.length;b++){const A=cars[a],B=cars[b];if(Math.abs(A.x-B.x)>6||Math.abs(A.z-B.z)>6)continue;if(A.ghostAll>0||B.ghostAll>0||((A.ghost>0||B.ghost>0)&&A.ai==='traffic'&&B.ai==='traffic'))continue;
     for(const pa of circles(A))for(const pb of circles(B)){const dx=pb[0]-pa[0],dz=pb[1]-pa[1],d=Math.hypot(dx,dz),R=A.r+B.r;if(d>=R||d<1e-4)continue;
       const nx=dx/d,nz=dz/d,pen=(R-d)/2;A.x-=nx*pen;A.z-=nz*pen;B.x+=nx*pen;B.z+=nz*pen;
       const rv=(B.vx-A.vx)*nx+(B.vz-A.vz)*nz;if(rv<0){const j=-rv*.8;A.vx-=nx*j*.5;A.vz-=nz*j*.5;B.vx+=nx*j*.5;B.vz+=nz*j*.5;
-        if(-rv>6){damageCar(A,(-rv-5)*1.8);damageCar(B,(-rv-5)*1.8);if(A===player.car||B===player.car){sfx('crash',Math.min(1,-rv/18));state.shake=.2;const o=A===player.car?B:A;if(o.ai==='police'&&-rv>9)addHeat(.4);if(o.ai==='traffic'&&chance(.4))sfx('horn',.4);}
+        if(-rv>6&&!(A.ai==='traffic'&&B.ai==='traffic')){damageCar(A,(-rv-5)*1.8);damageCar(B,(-rv-5)*1.8);if(A===player.car||B===player.car){sfx('crash',Math.min(1,-rv/18));state.shake=.2;const o=A===player.car?B:A;if(o.ai==='police'&&-rv>9)addHeat(.4);}
           for(let s=0;s<5;s++)spawnP('spark',pa[0]+nx*A.r,.7,pa[1]+nz*A.r,rr(-3,3),rr(1,4),rr(-3,3),.3,.15);}}}}
   for(const c of cars)syncCar(c);
 }
