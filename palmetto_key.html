@@ -51,6 +51,7 @@ html,body{touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-col
 .vr span{width:calc(var(--s)*34px)}
 .vr input{flex:1;min-width:0;accent-color:#ffd23a;height:calc(var(--s)*9px);margin:0;cursor:pointer}
 .vr b{width:calc(var(--s)*20px);text-align:right;font-weight:700;color:#7cf05a}
+#resetP{font:inherit;font-weight:700;font-size:calc(var(--s)*6.5px);color:#fff;background:#6a2a2a;border:calc(var(--s)*1px) solid #000;padding:calc(var(--s)*2.5px);cursor:pointer;margin-top:calc(var(--s)*2px)}
 #resume{font:inherit;font-weight:700;font-size:calc(var(--s)*9px);color:#fff;background:#e8457a;border:calc(var(--s)*1px) solid #000;padding:calc(var(--s)*3px);cursor:pointer;margin-top:calc(var(--s)*2px)}
 #pnote{font-size:calc(var(--s)*5.5px);color:#cfd8ee;text-align:center;line-height:1.3}
 </style>
@@ -75,6 +76,7 @@ html,body{touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-col
     <label class="vr o"><span>RADIO</span><input type="range" id="vR" min="0" max="100" step="1"><b></b></label>
     <label class="vr o"><span>EFFECTS</span><input type="range" id="vS" min="0" max="100" step="1"><b></b></label>
     <button id="resume">RESUME</button>
+    <button id="resetP">RESET PROGRESS</button>
     <div id="pnote" class="o">P / Esc / Start to resume · radio plays from car stereos</div>
   </div></div>
 </div>
@@ -1012,7 +1014,7 @@ const HOUSEPARTS={doorCol:null,signSale:null,signSold:null,door:null};
  // pool coping colliders with two ladder gaps on the south side
  const pc=[[POOL.x0-.5,POOL.z0-.5,POOL.x1+.5,POOL.z0],[POOL.x0-.5,POOL.z0,POOL.x0,POOL.z1+.5],[POOL.x1,POOL.z0,POOL.x1+.5,POOL.z1+.5]];for(const c of pc)addCol(...c);
  const gx1=(POOL.x0+POOL.x1)/2-3,gx2=(POOL.x0+POOL.x1)/2+4;
- addCol(POOL.x0,POOL.z1,gx1-1,POOL.z1+.5);addCol(gx1+1,POOL.z1,gx2-1,POOL.z1+.5);addCol(gx2+1,POOL.z1,POOL.x1,POOL.z1+.5);
+ addCol(POOL.x0,POOL.z1,gx1-1,POOL.z1+.5);addCol(gx1+1,POOL.z1,gx2-1,POOL.z1+.5);addCol(gx2+1,POOL.z1,POOL.x1,POOL.z1+.5);POOL.gapCols=[addCol(gx1-1,POOL.z1,gx1+1,POOL.z1+.5),addCol(gx2-1,POOL.z1,gx2+1,POOL.z1+.5)];
  POOL.gaps=[gx1,gx2];
  box((POOL.x0+POOL.x1)/2,0,POOL.z0-.35,POOL.x1-POOL.x0+1,.35,.7,'#f6f3ea');box(POOL.x0-.25,0,(POOL.z0+POOL.z1)/2,.7,.35,POOL.z1-POOL.z0+1,'#f6f3ea');box(POOL.x1+.25,0,(POOL.z0+POOL.z1)/2,.7,.35,POOL.z1-POOL.z0+1,'#f6f3ea');
  for(const gx of [POOL.x0,gx1-1,gx2-1]){}
@@ -1873,23 +1875,23 @@ function updateZombies(dt){const t=state.time;const pDist=Math.hypot(player.x-ZB
 
 // ---- zoo animals
 const zooAnimals=[];
-function zlegs(g,c,pts,w,h){return pts.map(([x,z])=>{const p=new THREE.Group();p.position.set(x,h,z);g.add(p);mkm(p,c,0,-h/2,0,w,h,w,true);return p;});}
+function zlegs(g,c,pts,h,w){return pts.map(([x,z])=>{const p=new THREE.Group();p.position.set(x,h,z);g.add(p);mkm(p,c,0,-h/2,0,w,h,w,true);return p;});}
 function makeZoo(kind){const g=new THREE.Group();let legs=[],sp=1.2,sc=1;
   if(kind==='zebra'){const w='#f4f4f4',k='#1a1a1a';mkm(g,w,0,1.35,0,.7,.8,1.7,true);for(let i=-3;i<=3;i++)mkm(g,k,0,1.36,i*.22,.72,.82,.07);
     const nk=mkm(g,w,0,1.85,.95,.3,.8,.35);nk.rotation.x=-.5;mkm(g,w,0,2.15,1.35,.32,.34,.6);mkm(g,k,0,2.28,1.05,.1,.5,.1);mkm(g,k,.1,2.4,1.3,.1,.12,.1);mkm(g,k,-.1,2.4,1.3,.1,.12,.1);mkm(g,k,0,1.3,-.95,.08,.8,.08);
-    legs=zlegs(g,w,[[-.22,.65],[.22,.65],[-.22,-.65],[.22,-.65]],.95,.16);sp=1.6;}
+    legs=zlegs(g,w,[[-.22,.65],[.22,.65],[-.22,-.65],[.22,-.65]],.95,.14);sp=1.6;}
   else if(kind==='giraffe'){const y='#e3b54a',b='#a8681f';mkm(g,y,0,2.95,0,.8,.9,1.8,true);for(const [x,z] of [[.41,.3],[-.41,-.3],[.41,-.5],[-.41,.5],[.2,-.9],[-.2,.9]])mkm(g,b,x,2.95+rr(-.2,.2),z,.04,.35,.35);
     const nk=mkm(g,y,0,4.2,1.2,.36,2.6,.4);nk.rotation.x=-.32;mkm(g,y,0,5.5,1.6,.42,.42,.8);mkm(g,b,.12,5.85,1.4,.08,.35,.08);mkm(g,b,-.12,5.85,1.4,.08,.35,.08);mkm(g,b,0,4.4,1.1,.4,2.2,.04);mkm(g,'#222',0,2.9,-1,.07,.9,.07);
-    legs=zlegs(g,y,[[-.28,.75],[.28,.75],[-.28,-.75],[.28,-.75]],2.5,.2);sp=1.3;}
+    legs=zlegs(g,y,[[-.28,.75],[.28,.75],[-.28,-.75],[.28,-.75]],2.5,.16);sp=1.3;}
   else if(kind==='eleph'){const c='#9a9aa6';mkm(g,c,0,2.6,0,2.2,2.2,3.3,true);mkm(g,c,0,3,1.9,1.6,1.7,1.3,true);for(const s of [-1,1])mkm(g,'#8a8a96',s*1.1,3.2,1.5,.2,1.5,1.4);
     mkm(g,c,0,2.2,2.7,.6,1.2,.6);mkm(g,c,0,1.3,2.9,.5,1.2,.5);mkm(g,'#f4f0e4',.5,2.4,2.6,.15,.15,.9);mkm(g,'#f4f0e4',-.5,2.4,2.6,.15,.15,.9);mkm(g,'#222',.45,3.4,2.55,.12,.12,.05);mkm(g,'#222',-.45,3.4,2.55,.12,.12,.05);mkm(g,c,0,2.4,-1.75,.15,1,.15);
-    legs=zlegs(g,c,[[-.7,1.1],[.7,1.1],[-.7,-1.1],[.7,-1.1]],1.5,.75);sp=.9;}
+    legs=zlegs(g,c,[[-.7,1.1],[.7,1.1],[-.7,-1.1],[.7,-1.1]],1.5,.6);sp=.9;}
   else if(kind==='lion'){const c='#d4a14a',m='#7a4a1a';mkm(g,c,0,1.15,0,.7,.8,1.6,true);mkm(g,m,0,1.45,.85,1,1,.5);mkm(g,c,0,1.4,1.15,.55,.55,.55);mkm(g,'#222',0,1.35,1.45,.12,.1,.05);mkm(g,c,0,1.2,-1,.12,.12,.9).rotation.x=.4;mkm(g,m,0,1.1,-1.5,.2,.2,.25);
     legs=zlegs(g,c,[[-.25,.6],[.25,.6],[-.25,-.6],[.25,-.6]],.75,.22);sp=1.7;}
   else if(kind==='penguin'){mkm(g,'#15151c',0,.8,0,.62,1.1,.5,true);mkm(g,'#f4f4f4',0,.75,.15,.46,.85,.2);mkm(g,'#15151c',0,1.45,.02,.5,.4,.46);mkm(g,'#ff9a1c',0,1.4,.3,.14,.08,.22);mkm(g,'#15151c',.37,.85,0,.1,.7,.34);mkm(g,'#15151c',-.37,.85,0,.1,.7,.34);
-    legs=zlegs(g,'#ff9a1c',[[-.18,.1],[.18,.1]],.2,.28);sp=1.1;sc=1;}
+    legs=zlegs(g,'#ff9a1c',[[-.18,.1],[.18,.1]],.28,.2);sp=1.1;sc=1;}
   else{mkm(g,'#ff8aa6',0,1.35,0,.55,.55,.95,true);mkm(g,'#ff8aa6',0,2,.4,.14,1,.14);mkm(g,'#ff8aa6',0,2.5,.5,.16,.2,.4);mkm(g,'#222',0,2.5,.78,.1,.1,.2);mkm(g,'#ffc4d4',0,1.4,-.5,.4,.3,.5);
-    legs=zlegs(g,'#ff6f91',[[-.12,0],[.12,0]],.08,1.0);sp=.9;}
+    legs=zlegs(g,'#ff6f91',[[-.12,0],[.12,0]],1.0,.08);sp=.9;}
   scene.add(g);return {g,legs,sp};}
 {const defs=[['peng','penguin',6],['giraffe','giraffe',2],['zebra','zebra',4],['eleph','eleph',2],['lion','lion',2],['flam','flamingo',6]];
  for(const [zn,kind,n] of defs){const b=ZENC[zn];for(let k=0;k<n;k++){const a=makeZoo(kind);const x=rr(b.x0+1.5,b.x1-1.5),z=rr(b.z0+1.5,b.z1-1.5);zooAnimals.push({...a,kind,b,x,z,h:rr(0,6.28),tx:x,tz:z,wait:rr(0,4),ph:rr(0,6)});}}}
@@ -1933,13 +1935,26 @@ function updateIslands(dt){state.actL='';
   if(!player.car&&!state.dead&&!state.nearCar){const AK=dev==='pad'?'X':'E';
     if(Math.hypot(player.x-LM.shop.x,player.z-LM.shop.z)<2.8){hud.hint.textContent=AK+'  —  Shop (bat & outfits)';state.actL='SHOP';if(pressed.KeyE)openShop();}
     else if(!own.house&&Math.hypot(player.x-LM.house.x,player.z-LM.house.z)<3.4){hud.hint.textContent=player.money>=3000?AK+'  —  Buy this house ($3000)':'House for sale: $3000 (you have $'+player.money+')';state.actL=player.money>=3000?'BUY':'';
-      if(pressed.KeyE){if(player.money>=3000){player.money-=3000;own.house=true;sfx('pass');banner('HOUSE PURCHASED','Pool + sports car are yours',4);HOUSEPARTS.doorCol.x0=HOUSEPARTS.doorCol.x1=HOUSEPARTS.doorCol.z0=HOUSEPARTS.doorCol.z1=1e6;HOUSEPARTS.door.visible=false;HOUSEPARTS.signSale.visible=false;HOUSEPARTS.signSold.visible=true;}else{sfx('fail');say('You need $3000',2);}}}
+      if(pressed.KeyE){if(player.money>=3000){player.money-=3000;own.house=true;sfx('pass');banner('HOUSE PURCHASED','Pool + sports car are yours',4);applyHouse();}else{sfx('fail');say('You need $3000',2);}}}
     else if(own.house&&Math.hypot(player.x-LM.bed.x,player.z-LM.bed.z)<2.6){hud.hint.textContent=AK+'  —  Rest in bed';state.actL='REST';if(pressed.KeyE){player.hp=100;sfx('heal');say('You rest. Health restored.',2);}}}
+  // pool: dive in / climb out
+  if(!player.car&&!state.dead){const dxp=Math.max(POOL.x0-player.x,0,player.x-POOL.x1),dzp=Math.max(POOL.z0-player.z,0,player.z-POOL.z1),dpool=Math.hypot(dxp,dzp);const AK=dev==='pad'?'X':'E';
+    if(state.swim){hud.hint.textContent=AK+'  —  Climb out';state.actL='EXIT';if(pressed.KeyE){const gx=Math.abs(player.x-POOL.gaps[0])<Math.abs(player.x-POOL.gaps[1])?POOL.gaps[0]:POOL.gaps[1];player.x=gx;player.z=POOL.z1+1.4;state.swim=false;sfx('splash');}}
+    else if(dpool<2.4&&!state.shopOpen&&!state.actL){if(own.house){hud.hint.textContent=AK+'  —  Dive into the pool';state.actL='DIVE';if(pressed.KeyE){player.x=clamp(player.x,POOL.x0+1.2,POOL.x1-1.2);player.z=clamp(player.z,POOL.z0+1.2,POOL.z1-1.2);}}else hud.hint.textContent='Private pool — buy the house to swim ($3000)';}}
   // sports car respawn at the driveway if wrecked/removed/far
   if(!luxCar||luxCar.dead||luxCar.wreck){luxT+=dt;if(luxT>8&&Math.hypot(player.x-(WS.x-1),player.z-(WS.z-9.5))>45){luxT=0;if(luxCar&&!luxCar.dead)removeCar(luxCar);luxCar=spawnCar('luxury',WS.x-1,WS.z-9.5,0,'parked','#12b5a5');luxCar.driver=false;}}
 }
 function initLux(){for(const c of cars)if(c.type==='luxury'){luxCar=c;c.driver=false;c.hp=100;}}
+function applyHouse(){for(const c of POOL.gapCols)c.x0=c.x1=c.z0=c.z1=1e6;const D=HOUSEPARTS.doorCol;D.x0=D.x1=D.z0=D.z1=1e6;HOUSEPARTS.door.visible=false;HOUSEPARTS.signSale.visible=false;HOUSEPARTS.signSold.visible=true;}
 applyOutfit(0);initLux();
+// ---- save / load
+let noSave=false;
+function saveGame(){if(noSave||!state.started)return;try{localStorage.setItem('pk-save',JSON.stringify({v:1,money:player.money,own:{bat:own.bat,batOn:own.batOn,house:own.house,outfits:own.outfits,outfit:own.outfit},idx:M.idx,kills:state.kills}));}catch(_){}}
+try{const sv=JSON.parse(localStorage.getItem('pk-save')||'null');if(sv&&sv.v===1){player.money=sv.money|0;state.kills=sv.kills|0;own.bat=!!sv.own.bat;own.house=!!sv.own.house;if(Array.isArray(sv.own.outfits))for(let i=0;i<6;i++)own.outfits[i]=!!sv.own.outfits[i]||i===0;
+  applyOutfit(own.outfits[sv.own.outfit]?sv.own.outfit:0);setBat(!!sv.own.batOn);if(own.house){applyHouse();player.x=LM.homeSpawn.x;player.z=LM.homeSpawn.z;}
+  M.idx=sv.idx===6?5:(sv.idx|0);if(M.idx>=7){tina.m.g.visible=true;tina.x=LM.hotel.x-1.5;tina.z=LM.hotel.z-3.5;tina.m.g.position.set(tina.x,0,tina.z);tina.visible=true;}else if(M.idx===6){}}}catch(_){}
+setInterval(saveGame,30000);addEventListener('pagehide',saveGame);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame();});
+{const rb=document.getElementById('resetP');let armed=0;rb.addEventListener('click',()=>{if(!armed){armed=1;rb.textContent='TAP AGAIN TO ERASE SAVE';setTimeout(()=>{armed=0;rb.textContent='RESET PROGRESS';},3500);}else{noSave=true;try{localStorage.removeItem('pk-save');}catch(_){}location.reload();}});}
 PADMAP[1]='KeyB';
 
 // ================= MAIN LOOP =================
