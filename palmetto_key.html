@@ -21,8 +21,8 @@ html,body{touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-col
 <style>
 #hud{position:absolute;inset:0;pointer-events:none}
 #hud[hidden]{display:none}
-#mission{position:absolute;top:calc(var(--s)*6px);left:50%;transform:translateX(-50%);font-size:calc(var(--s)*9px);font-weight:700;white-space:nowrap;letter-spacing:.02em}
-#sub{position:absolute;top:calc(var(--s)*19px);left:50%;transform:translateX(-50%);font-size:calc(var(--s)*6px);color:#ffe27a;white-space:nowrap}
+#mission{position:absolute;top:calc(var(--s)*6px);left:50%;transform:translateX(-50%);font-size:calc(var(--s)*9px);font-weight:700;white-space:normal;max-width:64vw;text-align:center;line-height:1.15;letter-spacing:.02em}
+#sub{position:absolute;top:calc(var(--s)*19px);left:50%;transform:translateX(-50%);font-size:calc(var(--s)*6px);color:#ffe27a;white-space:normal;max-width:70vw;text-align:center}
 #radio{position:absolute;top:calc(var(--s)*30px);left:50%;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .4s}
 #radio b{display:block;font-size:calc(var(--s)*12px)}
 #radio span{font-size:calc(var(--s)*6px);color:#fff}
@@ -38,12 +38,12 @@ html,body{touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-col
 .st.on.fl{background:#fff}
 #timer{font-size:calc(var(--s)*9px);color:#fff}
 #mini{position:absolute;left:calc(var(--s)*5px);bottom:calc(var(--s)*5px);width:calc(var(--s)*56px);height:calc(var(--s)*56px);image-rendering:pixelated;border:calc(var(--s)*1px) solid #f4f0e4;outline:calc(var(--s)*1px) solid #000;opacity:.55}
-#hint{position:absolute;bottom:calc(var(--s)*10px);left:50%;transform:translateX(-50%);font-size:calc(var(--s)*6.5px);white-space:nowrap;color:#fff}
+#hint{position:absolute;bottom:calc(var(--s)*10px);left:50%;transform:translateX(-50%);font-size:calc(var(--s)*6.5px);white-space:normal;max-width:84vw;text-align:center;color:#fff}
 #banner{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);text-align:center;opacity:0;transition:opacity .3s}
 #b1{font-size:calc(var(--s)*20px);font-weight:700;color:#ffd23a}
 #b2{font-size:calc(var(--s)*12px);font-weight:700;color:#7cf05a}
 #arrow{position:absolute;width:0;height:0;border-left:calc(var(--s)*5px) solid transparent;border-right:calc(var(--s)*5px) solid transparent;border-bottom:calc(var(--s)*10px) solid #ffd23a;filter:drop-shadow(0 0 calc(var(--s)*1px) #000);display:none}
-#msg{position:absolute;bottom:calc(var(--s)*24px);left:50%;transform:translateX(-50%);font-size:calc(var(--s)*6.5px);color:#bff;white-space:nowrap;opacity:0;transition:opacity .3s}
+#msg{position:absolute;bottom:calc(var(--s)*24px);left:50%;transform:translateX(-50%);font-size:calc(var(--s)*6.5px);color:#bff;white-space:normal;max-width:84vw;text-align:center;opacity:0;transition:opacity .3s}
 #pause{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,20,40,.55);z-index:10;pointer-events:auto;font-weight:700}
 #pbox{display:flex;flex-direction:column;gap:calc(var(--s)*5px);min-width:calc(var(--s)*150px);padding:calc(var(--s)*8px) calc(var(--s)*12px);background:rgba(15,20,40,.88);border:calc(var(--s)*2px) solid #f4f0e4;outline:calc(var(--s)*1px) solid #000;box-sizing:border-box;max-width:94vw}
 #ptitle{font-size:calc(var(--s)*16px);text-align:center;color:#ffd23a;line-height:1}
@@ -1516,19 +1516,27 @@ const MISSIONS=[
  {text:'The cops are onto you. Lose the heat!',lose:true,heat:2.6,reward:500,done:'Smooth. Nobody saw a thing.'},
  {text:'Pick up Tina at the Beach Bar',at:'bar',needCar:true,pickTina:true,reward:0,done:'Tina: "Took you long enough! To the Pink Palm, driver."'},
  {text:'Drive Tina to the Pink Palm Hotel',at:'hotel',needCar:true,time:85,reward:750,restart:5,dropTina:true,done:'Tina: "Keep the change, sugar."'},
- {text:'Take a crate of carrots to the Bunny & Cat Park (south bridge)',at:'park',time:120,reward:400,done:'Ranger Molly: "The bunnies are going to LOVE this!"'},
+ {text:'Bring carrots to the Bunny & Cat Park (south bridge)',at:'park',time:120,reward:400,done:'Ranger Molly: "The bunnies are going to LOVE this!"'},
  {text:'Deliver vet supplies to Palmetto Zoo (east bridge)',at:'zoo',needCar:true,time:110,reward:600,done:'Zookeeper: "The giraffe has been sneezing all week. Thank you!"'},
  {text:"Buy a bat at Palmetto Bats & Threads (west bridge)",at:'shop',own:'bat',reward:300,done:'Shopkeeper: "Swing responsibly. Or don\'t."'},
  {text:'Clear the zombie island: kill 10 zombies (north bridge)',at:'dead',kills:10,reward:800,done:'Radio: "The north island is a little quieter tonight..."'},
  {text:'Save $3000 and buy the house on West Island',at:'house',own:'house',reward:1000,done:'Welcome home! The pool and the sports car are all yours.'},
 ];
 const M={idx:0,cur:null,timer:0,wait:1.5,pos:null,t:0};
-function makeJob(){const hh=pick(HOUSES);const nm=pick(NAMES);const d=Math.hypot(hh.x-player.x,hh.z-player.z);
-  const kind=pick(['pizza','package','flowers','suspicious briefcase']);return {text:`Deliver a ${kind} to ${nm}'s place`,pos:{x:hh.x,z:hh.z},time:Math.round(d/11+25),reward:Math.round((120+d*2)/10)*10,done:`${nm}: "Thanks! ...Wait, who sent you?"`};}
+function makeJob(){const nm=pick(NAMES);let t;
+  const kinds=['house','house','park','zoo','west','zombie','kills'].filter(k=>k!==M.lastJob);const k=pick(kinds);M.lastJob=k;
+  const mk=(text,pos,extra)=>{const d=Math.hypot(pos.x-player.x,pos.z-player.z);return Object.assign({text,pos:{x:pos.x,z:pos.z},time:Math.round(d/9+30),reward:Math.round((150+d*1.6)/10)*10},extra);};
+  if(k==='park')return mk(pick(['Bring cat treats to the Bunny & Cat Park','Deliver a basket of carrots to the park bunnies','Drop off a pet carrier at the park']),LM.park,{done:'Ranger Molly: "The animals thank you!"'});
+  if(k==='zoo')return mk(pick(['Deliver fresh fruit to the zoo','Bring a crate of fish to the penguins','Take hay to the zoo giraffes']),LM.zoo,{done:'Zookeeper: "Right on time, the penguins were getting restless."'});
+  if(k==='west')return mk(pick(['Deliver a parcel to Bats & Threads (west island)','Bring pool chemicals to the West Island shop','Drop off a rush order at the outfitter']),LM.shop,{done:'Shopkeeper: "Perfect, put it on my tab."'});
+  if(k==='zombie')return mk(pick(['Drop emergency supplies on the zombie island','Deliver a radio to a survivor up north']),LM.dead,{needCar:true,done:'Survivor: "You came back from THERE?!"'});
+  if(k==='kills'){const n=pick([5,8,12]);return {text:`Zombie cull: kill ${n} zombies on the north island`,pos:{x:LM.dead.x,z:LM.dead.z},kills:n,reward:300+n*60,done:'Radio: "Fewer of them. Good work."'};}
+  const hh=pick(HOUSES);const d=Math.hypot(hh.x-player.x,hh.z-player.z);t=pick(['a pizza','a package','flowers','a suspicious briefcase']);
+  return {text:`Deliver ${t} to ${nm}'s place`,pos:{x:hh.x,z:hh.z},time:Math.round(d/11+25),reward:Math.round((120+d*2)/10)*10,done:`${nm}: "Thanks! ...Wait, who sent you?"`};}
 function startMission(){M.k0=state.kills;const cur=M.idx<MISSIONS.length?MISSIONS[M.idx]:makeJob();M.cur=cur;M.t=0;M.timer=cur.time||0;M.pos=cur.pos||(cur.at?LM[cur.at]:null);
   if(cur.heat)state.heat=Math.max(state.heat,cur.heat),state.lastCrime=state.time;
   if(cur.pickTina){tina.visible=true;tina.m.g.visible=true;}
-  hud.mission.textContent=cur.text;}
+  hud.mission.textContent=cur.text;hud.sub.style.top='calc('+hud.mission.offsetHeight+'px + var(--s)*9px)';}
 function missionPassed(){const cur=M.cur;player.money+=cur.reward;sfx('pass');banner('MISSION PASSED',cur.reward?'$'+cur.reward:'',3);if(cur.done)say(cur.done,4);
   if(cur.pickTina){tina.visible=false;tina.m.g.visible=false;}
   if(cur.dropTina){tina.m.g.visible=true;tina.x=LM.hotel.x-1.5;tina.z=LM.hotel.z-3.5;tina.m.g.position.set(tina.x,0,tina.z);tina.visible=true;}
