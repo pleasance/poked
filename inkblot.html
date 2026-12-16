@@ -30,7 +30,7 @@ body{display:flex;flex-direction:column;align-items:center;justify-content:cente
 <div id="bar">
   <button id="bNext">NEXT SONG (N)</button>
   <button id="bMute">MUTE (M)</button>
-  <label><input type="checkbox" id="cGlitch" checked> GLITCH (G)</label>
+  <label style="display:none"><input type="checkbox" id="cGlitch"></label>
   <label>VOL <input type="range" id="vol" min="0" max="100" value="70"></label>
   <span id="hint">WASD + mouse, or gamepad: L stick move / R stick aim / RT fire / LT swim</span>
 </div>
@@ -182,7 +182,7 @@ function burst(x,y,z,col,n,sp){
 }
 function shoot(u){
   if(u.fireCD>0||u.ink<3.2||u.swim||u.dead)return;
-  u.fireCD=0.11;u.ink-=3.2;
+  u.fireCD=u.bot&&!u.isPlayer?(u.team===2?0.2:0.15):0.11;u.ink-=3.2;
   for(const p of projs){ if(p.on)continue;
     const sp=(rnd()-0.5)*0.14,c=Math.cos(sp),s=Math.sin(sp);
     const dx=u.aimx*c-u.aimz*s,dz=u.aimx*s+u.aimz*c;
@@ -209,7 +209,7 @@ function updateProj(dt){
     }
     if(hitU){
       p.on=false;p.m.visible=false;
-      hitU.hp-=34;hitU.hurtT=0;burst(p.x,1.0,p.z,COL[p.team],8,4);
+      hitU.hp-=(hitU.isPlayer&&!hitU.bot)?22:(p.own&&p.own.team===2?30:34);hitU.hurtT=0;burst(p.x,1.0,p.z,COL[p.team],8,4);
       paintCircle(p.x,p.z,0.9,p.team);
       if(hitU.isPlayer&&!hitU.bot){shake=3;glitchEv=Math.max(glitchEv,0.55);sfx('hurt');}
       if(hitU.hp<=0)kill(hitU,p.own);
@@ -234,7 +234,7 @@ function updateParts(dt){
 
 /* ============================ UNIT LOGIC ============================ */
 let state='title',stateT=0,matchT=90,cdT=3.2,lastCd=4,titleT=0,matchCount=0,toast=null,hurry=false;
-let glitchOn=true,lastInput='mouse';
+let glitchOn=false,lastInput='mouse';
 let glitchEv=0.8,shake=0,ambT=2,time=0,flash=0,result=null;
 const IDLE={mx:0,mz:0,swim:false,fire:false,ax:0,az:0};
 
@@ -249,7 +249,7 @@ function kill(v,k){
 }
 function respawn(u){
   const sp=SPAWNS[u.team][u.idx];
-  u.x=sp[0];u.z=sp[1];u.hp=100;u.ink=100;u.dead=false;u.inv=1.6;u.g.visible=true;u.hurtT=9;
+  u.x=sp[0];u.z=sp[1];u.hp=100;u.ink=100;u.dead=false;u.inv=u.team===1?2.4:1.4;u.g.visible=true;u.hurtT=9;
   paintCircle(u.x,u.z,1.4,u.team);
   if(u.isPlayer&&!u.bot)glitchEv=Math.max(glitchEv,0.5);
 }
@@ -269,14 +269,14 @@ function collide(u){
 function updateUnit(u,dt,c){
   if(u.dead){u.respT-=dt;if(u.respT<=0)respawn(u);return;}
   u.inv-=dt;u.fireCD-=dt;u.hurtT+=dt;
-  if(u.hurtT>2.5&&u.hp<100)u.hp=Math.min(100,u.hp+28*dt);
+  if(u.hurtT>2.5&&u.hp<100)u.hp=Math.min(100,u.hp+(u.team===1?45:28)*dt);
   const ci=cellAt(u.x,u.z),own=ci>=0?owner[ci]:0;
   const was=u.swim;u.swim=c.swim&&own===u.team;
   if(u.swim!==was&&u.isPlayer&&!u.bot)sfx(u.swim?'dive':'surf');
   u.ink=Math.min(100,u.ink+(u.swim?40:4)*dt);
   let ml=Math.hypot(c.mx,c.mz);let mx=c.mx,mz=c.mz;if(ml>1){mx/=ml;mz/=ml;}
   if(c.ax||c.az){const l=Math.hypot(c.ax,c.az);u.aimx=c.ax/l;u.aimz=c.az/l;}
-  let sp=5.4;
+  let sp=u.bot&&u.team===2?4.7:5.4;
   if(u.swim)sp=9;else if(own&&own!==u.team&&own!==255)sp=2.9;else if(c.fire)sp=4.6;
   const ox=u.x,oz=u.z;
   u.x+=mx*sp*dt;u.z+=mz*sp*dt;collide(u);
@@ -360,9 +360,9 @@ function think(u){
   const a=u.ai;let tgt=null,bd=1e9;
   for(const e of units){ if(e.team===u.team||e.dead)continue;
     const d=Math.hypot(e.x-u.x,e.z-u.z);
-    if(d<12.5&&(!e.swim||d<4.5)&&d<bd&&los(u,e)){tgt=e;bd=d;}}
-  if(tgt&&tgt!==a.tgt)a.react=0.3+rnd()*0.25;
-  a.tgt=tgt;a.sd=rnd()<0.4?-a.sd:a.sd;a.jit=(rnd()-0.5)*0.22;
+    if(d<(u.team===2?10:12.5)&&(!e.swim||d<3.5)&&d<bd&&los(u,e)){tgt=e;bd=d;}}
+  if(tgt&&tgt!==a.tgt)a.react=(u.team===2?0.75:0.4)+rnd()*0.4;
+  a.tgt=tgt;a.sd=rnd()<0.4?-a.sd:a.sd;a.jit=(rnd()-0.5)*(u.team===2?0.6:0.3);
   if(u.ink<12)a.refill=true;if(u.ink>88)a.refill=false;
   if(a.refill){
     a.mode='refill';let bestD=1e9;a.gx=SPAWNS[u.team][u.idx][0];a.gz=SPAWNS[u.team][u.idx][1];
@@ -392,7 +392,7 @@ function aiControl(u,dt){
     let dx=tx-u.x,dz=tz-u.z;const d=Math.hypot(dx,dz)||1;
     const cs=Math.cos(a.jit),sn=Math.sin(a.jit);
     c.ax=dx*cs-dz*sn;c.az=dx*sn+dz*cs;
-    c.fire=d<11.5&&a.react<=0&&u.ink>=3.2;
+    c.fire=d<(u.team===2?9.5:11.5)&&a.react<=0&&u.ink>=3.2;
     const ap=d>7.5?1:d<4?-1:0.2;
     const mv=steer(u,(dx/d)*ap-(dz/d)*a.sd*0.9,(dz/d)*ap+(dx/d)*a.sd*0.9);
     c.mx=mv[0]*0.9;c.mz=mv[1]*0.9;
@@ -780,11 +780,11 @@ document.getElementById('bMute').addEventListener('click',e=>{toggleMute();e.cur
 document.getElementById('bNext').addEventListener('click',e=>e.currentTarget.blur());
 const cG=document.getElementById('cGlitch'),vS=document.getElementById('vol');
 function save(){try{localStorage.setItem('inkblot',JSON.stringify({g:glitchOn,v:+vS.value}));}catch(e){}}
-function setGlitch(on){glitchOn=on;cG.checked=on;if(!on){glitchEv=0;shake=0;flash=0;}save();}
+function setGlitch(on){glitchOn=false;on=false;cG.checked=on;if(!on){glitchEv=0;shake=0;flash=0;}save();}
 cG.addEventListener('change',()=>{setGlitch(cG.checked);cG.blur();});
 vS.addEventListener('input',()=>{Music.setVolume(vS.value/100);save();});
 vS.addEventListener('change',()=>vS.blur());
-try{const sv=JSON.parse(localStorage.getItem('inkblot')||'null');if(sv){glitchOn=sv.g!==false;cG.checked=glitchOn;vS.value=sv.v;}}catch(e){}
+try{const sv=JSON.parse(localStorage.getItem('inkblot')||'null');if(sv){glitchOn=false;vS.value=sv.v;}}catch(e){}
 Music.setVolume(vS.value/100);
 function fit(){
   const bar=document.getElementById('bar').offsetHeight;
