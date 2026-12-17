@@ -301,7 +301,7 @@ function setVol(v,preview){
   applyVol();const s=$('vol'),p=$('vp');if(s)s.value=Math.round(vol*100);if(p)p.textContent=Math.round(vol*100)+'%';
   const n=performance.now();if(preview&&A.ctx&&n-blipAt>130){blipAt=n;tone('triangle',520,520,.12,{g:.2})}
 }
-let master,gate,musicBus,musicF,droneF,droneG,drOsc=[],hum,humG,nb,seqAcc=0,seqI=0,lastBeat=0;
+let master,gate,musicBus,musicF,droneF,droneG,drOsc=[],padF,padG,nb,seqAcc=0,seqI=0,lastBeat=0;
 function initAudio(){
   if(A.ctx){A.ctx.resume&&A.ctx.resume();return}
   const C=window.AudioContext||window.webkitAudioContext; if(!C)return;
@@ -312,7 +312,12 @@ function initAudio(){
   droneF=ctx.createBiquadFilter();droneF.type='lowpass';droneF.frequency.value=200;droneG=ctx.createGain();droneG.gain.value=.16;
   for(const [t,f] of [['sawtooth',55],['sawtooth',55.45],['square',27.5]]){const o=ctx.createOscillator();o.type=t;o.frequency.value=f;o.connect(droneF);o.start();drOsc.push(o)}
   droneF.connect(droneG);droneG.connect(gate);
-  hum=ctx.createOscillator();hum.type='sine';hum.frequency.value=1700;humG=ctx.createGain();humG.gain.value=0;hum.connect(humG);humG.connect(gate);hum.start();
+  // freeze pad: warm detuned minor chord, low-passed, slowly swept by an LFO
+  padF=ctx.createBiquadFilter();padF.type='lowpass';padF.frequency.value=420;padF.Q.value=1.2;
+  padG=ctx.createGain();padG.gain.value=0;const padMix=ctx.createGain();padMix.gain.value=.16;
+  for(const n of [0,7,12,15,19])for(const dc of [-8,8]){const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=110*2**(n/12);o.detune.value=dc;o.connect(padMix);o.start()}
+  padMix.connect(padF);padF.connect(padG);padG.connect(gate);
+  const lfo=ctx.createOscillator();lfo.frequency.value=.11;const lg=ctx.createGain();lg.gain.value=170;lfo.connect(lg);lg.connect(padF.frequency);lfo.start();
   musicF=ctx.createBiquadFilter();musicF.type='lowpass';musicF.frequency.value=3000;musicBus=ctx.createGain();musicBus.gain.value=.9;musicF.connect(musicBus);musicBus.connect(gate);
 }
 function pan(node,p,g){const ctx=A.ctx;let n=node;if(ctx.createStereoPanner&&p){const s=ctx.createStereoPanner();s.pan.value=clamp(p,-1,1);n.connect(s);n=s}n.connect(g||gate)}
@@ -340,7 +345,7 @@ const sfx={
   punch(){noise(.18,{type:'lowpass',f0:1200,f1:120,g:.7});tone('sine',170,50,.2,{g:.5})},
   parry(){tone('square',1400,300,.18,{g:.18});tone('triangle',2200,900,.3,{g:.2});noise(.2,{type:'highpass',f0:6000,f1:2000,g:.25})},
   eshot(p,d){const g=1/(1+d*.12),r=tp();tone('sawtooth',260*r,70*r,.3/r,{g:.18*g,pan:p});noise(.1/r,{f0:2500*r,f1:400,g:.3*g,pan:p})},
-  ping(p,d){const g=1/(1+d*.1);tone('sine',1320*tp(),1320*tp(),.12,{g:.07*g,pan:p});tone('sine',1980*tp(),1980*tp(),.12,{g:.05*g,pan:p,delay:.07})},
+  ping(p,d){const g=1/(1+d*.1);tone('triangle',440*tp(),440*tp(),.16,{g:.09*g,pan:p});tone('triangle',660*tp(),660*tp(),.16,{g:.07*g,pan:p,delay:.08})},
   whoosh(d,p){const r=tp(),dur=.5/r;noise(dur,{f0:1800*r,f1:200,q:3,g:.55*clamp(1.4-d*.4,.2,1),pan:p,rate:r})},
   kill(p,d){const g=1/(1+d*.07);noise(.45,{type:'highpass',f0:4500,f1:700,g:.55*g,pan:p});for(let i=0;i<7;i++)tone('triangle',rand(1400,3800),rand(500,1400),rand(.05,.14),{g:.07*g,pan:p,delay:rand(0,.16)});tone('sine',130,35,.4,{g:.5*g,pan:p});stutterGate(6,.14)},
   step(){noise(.05,{type:'lowpass',f0:420,f1:120,g:.2})},
@@ -349,7 +354,7 @@ const sfx={
   clear(){for(let i=0;i<4;i++)tone('triangle',330*2**([0,4,7,12][i]/12),330*2**([0,4,7,12][i]/12),.4,{g:.12,delay:i*.1});glitchBlips(5)},
   beat(){tone('sine',62,38,.16,{g:.55});tone('sine',58,34,.16,{g:.4,delay:.2})}
 };
-function glitchBlips(n){for(let i=0;i<n;i++){tone(Math.random()<.5?'square':'sawtooth',rand(160,4200),rand(100,3000),rand(.015,.05),{g:.07,delay:i*rand(.015,.045),pan:rand(-1,1)})}}
+function glitchBlips(n){for(let i=0;i<n;i++){tone(Math.random()<.5?'square':'sawtooth',rand(110,1500),rand(80,900),rand(.015,.05),{g:.045,delay:i*rand(.015,.045),pan:rand(-1,1)})}}
 function sfxGlitch(a){if(!A.ctx)return;glitchBlips(2+(a*6|0));noise(.06+a*.1,{type:'highpass',f0:3000+a*4000,f1:1500,g:.12+a*.2});if(a>.5)stutterGate(4,.08)}
 const NOTE=n=>2**(n/12);
 const PROG=[0,0,-4,-2], ARP=[0,7,12,15,12,7,10,3];
@@ -367,7 +372,7 @@ function audioUpdate(rdt,wdt){
   const ctx=A.ctx;if(!ctx||ctx.state!=='running')return;const t=ctx.currentTime,pf=.5+.5*ts;
   drOsc[0].frequency.setTargetAtTime(55*pf,t,.06);drOsc[1].frequency.setTargetAtTime(55.5*pf,t,.06);drOsc[2].frequency.setTargetAtTime(27.5*pf,t,.06);
   droneF.frequency.setTargetAtTime(110+ts*520+glitch*900,t,.05);
-  humG.gain.setTargetAtTime((1-ts)*.016,t,.1);hum.frequency.setTargetAtTime(1500+(1-ts)*500+glitch*600,t,.08);
+  padG.gain.setTargetAtTime(.03+(1-ts)*.09,t,.35);padF.frequency.setTargetAtTime(380+(1-ts)*260,t,.3);
   musicF.frequency.setTargetAtTime(400+ts*5200,t,.05);
   if(state==='play'||state==='intro'||state==='clear'){
     seqAcc+=wdt;let n=0;
