@@ -1,12 +1,12 @@
 /* Tiny WebAudio engine: dreamy music-box loop + soft sfx. No assets. */
-let AC = null, master = null, wet = null, noiseBuf = null, muted = false, musicTimer = null, barIdx = 0, nextBarAt = 0;
+let vol = 0.55, AC = null, master = null, wet = null, noiseBuf = null, muted = false, musicTimer = null, barIdx = 0, nextBarAt = 0;
 
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 
 function initAudio() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
-  master = AC.createGain(); master.gain.value = muted ? 0 : 0.55; master.connect(AC.destination);
+  master = AC.createGain(); master.gain.value = muted ? 0 : vol; master.connect(AC.destination);
   // dreamy echo
   const dly = AC.createDelay(1.5); dly.delayTime.value = 0.42;
   const fb = AC.createGain(); fb.gain.value = 0.42;
@@ -19,7 +19,8 @@ function initAudio() {
   startMusic();
 }
 
-function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : 0.55; }
+function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : vol; }
+function setVolume(v) { vol = v * 0.9; if (master && !muted) master.gain.value = vol; }
 
 function tone(f, dur = 0.3, type = 'sine', g = 0.1, slide = 0, delay = 0, send = 0.5, attack = 0.01) {
   if (!AC) return;

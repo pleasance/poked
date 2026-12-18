@@ -113,7 +113,7 @@ function overlaps(c, x, z, r) { return c.type === 'box' ? (Math.abs(x - c.x) < c
   const TS = 300, SEG = 200;
   const g = new THREE.PlaneGeometry(TS, TS, SEG, SEG); g.rotateX(-Math.PI / 2);
   const p = g.attributes.position, cols = new Float32Array(p.count * 3);
-  const cA = new THREE.Color(0x93d8a6), cB = new THREE.Color(0xc4eaa8), cC = new THREE.Color(0xf6cfe8), cD = new THREE.Color(0xd2c0f2), cE = new THREE.Color(0xe8c8a4), cW = new THREE.Color(0xa4c0ea), t = new THREE.Color();
+  const cA = new THREE.Color(0x93d8a6), cB = new THREE.Color(0xc4eaa8), cC = new THREE.Color(0xf6cfe8), cD = new THREE.Color(0xd2c0f2), cE = new THREE.Color(0xe8c8a4), cW = new THREE.Color(0x3f86d8), t = new THREE.Color();
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i), h = groundH(x, z); p.setY(i, h);
     const n = Math.sin(x * 0.11) * Math.cos(z * 0.13) + Math.sin(x * 0.23 + z * 0.17) * 0.5;
@@ -121,16 +121,19 @@ function overlaps(c, x, z, r) { return c.type === 'box' ? (Math.abs(x - c.x) < c
     t.lerp(cC, smooth(0.5, 0.9, Math.sin(x * 0.07 + 2) * Math.sin(z * 0.08 - 1)) * 0.75);
     t.lerp(cE, (1 - smooth(3, 6.5, Math.hypot(x - SPAWN.x, z - SPAWN.z))) * 0.3);
     t.lerp(cD, smooth(2, 10, h));
-    t.lerp(cW, smooth(-0.15, -0.9, h) * 0.9);
+    t.lerp(cW, smooth(-0.1, -0.7, h) * 1.0);
     cols[i * 3] = t.r; cols[i * 3 + 1] = t.g; cols[i * 3 + 2] = t.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); g.computeVertexNormals();
   scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })));
 }
 /* water */
-const waterMat = new THREE.MeshPhongMaterial({ color: 0x9fe0ff, transparent: true, opacity: 0.72, emissive: 0x3a6a8a, specular: 0xffffff, shininess: 80 });
+const waterMat = new THREE.MeshPhongMaterial({ color: 0x3fb8ff, transparent: true, opacity: 0.9, emissive: 0x1a6fa8, specular: 0xffffff, shininess: 90 });
 const water = new THREE.Mesh(new THREE.CircleGeometry(POND.r + 3, 48), waterMat);
 water.rotation.x = -Math.PI / 2; water.position.set(POND.x, WATER_Y, POND.z); scene.add(water);
+const foam = new THREE.Mesh(new THREE.RingGeometry(POND.r - 1.2, POND.r - 0.4, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }));
+foam.rotation.x = -Math.PI / 2; foam.position.set(POND.x, WATER_Y + 0.03, POND.z); scene.add(foam);
+const shimmer = sprite(TEX.glow, 22, { color: 0x9fe8ff, blending: THREE.AdditiveBlending, opacity: 0.35 }); shimmer.position.set(POND.x, 1.2, POND.z); scene.add(shimmer);
 
 /* ---------- decoration: trees, grass, flowers, mushrooms ---------- */
 const BLOSSOM = [0xffc2dd, 0xffd6e8, 0xf6b4d4, 0xd9c2ff, 0xbdf0d4, 0xffe0f0];
@@ -186,7 +189,7 @@ const mushTops = [];
 {
   const caps = [0xff9ec4, 0xc9a8ff, 0xffd08a, 0xa8e6d0, 0xff8fb8];
   for (let i = 0; i < 5; i++) {
-    const a = i * 1.15 + 0.4, R = 5.6, top = 1.0 + i, rad = i === 4 ? 2.3 : 1.7;
+    const a = i * 1.15 + 0.4, R = 5.0, top = 0.8 * (i + 1), rad = i === 4 ? 2.5 : 1.95;
     const x = MUSH.x + Math.cos(a) * R, z = MUSH.z + Math.sin(a) * R, g = new THREE.Group(); g.position.set(x, 0, z);
     g.add(S(G.cyl, M(0xfff0e6), 0.55, top - 0.3, 0.55, 0, (top - 0.3) / 2, 0));
     g.add(S(G.sph, M(caps[i]), rad, 0.5, rad, 0, top - 0.5, 0)); // dome top sits at top
@@ -199,7 +202,7 @@ const mushTops = [];
 }
 
 /* ---------- puzzle B: pond, lily pads, island, button flower ---------- */
-const PADS = [], PAD_POS = [[POND.x - 10.4, POND.z], [POND.x - 7.6, POND.z + 1.8], [POND.x - 5.3, POND.z - 1.2]];
+const PADS = [], PAD_POS = [[POND.x - 10.2, POND.z], [POND.x - 7.4, POND.z + 1.0], [POND.x - 5.2, POND.z - 0.2]];
 const island = new THREE.Group(); island.position.set(POND.x, 0, POND.z);
 island.add(S(G.cyl, M(0xc9b0a0), 3.3, 2.4, 3.3, 0, -0.7, 0), S(G.cyl, M(0xc2f0c8), 3.2, 0.3, 3.2, 0, 0.35, 0));
 island.add(S(G.sph, M(0xffd6e8), 1.1, 0.9, 1.1, 1.6, 1.4, 1.0), S(G.cyl, M(0xb98f84), 0.14, 1.2, 0.14, 1.6, 0.7, 1.0));
@@ -207,10 +210,10 @@ scene.add(island);
 addCyl(POND.x, POND.z, 3.25, 0.5, -9, { safe: true });
 PAD_POS.forEach(([x, z]) => {
   const m = new THREE.Group(); m.position.set(x, 0.1, z);
-  m.add(S(G.cyl, M(0x9fe6a8), 1.05, 0.12, 1.05, 0, -0.06, 0));
+  m.add(S(G.cyl, M(0x9fe6a8), 1.5, 0.12, 1.5, 0, -0.06, 0));
   m.add(S(G.sph, M(0xffb3d6), 0.28, 0.18, 0.28, 0.3, 0.08, 0.2));
   m.scale.setScalar(0.001); scene.add(m);
-  PADS.push({ m, c: addCyl(x, z, 1.05, 0.1, -3, { off: true }), s: 0 });
+  PADS.push({ m, c: addCyl(x, z, 1.5, 0.1, -3, { off: true }), s: 0 });
 });
 const BTN = { x: POND.x - 15.5, z: POND.z + 2.5 };
 const btnFlower = new THREE.Group(); btnFlower.position.set(BTN.x, groundH(BTN.x, BTN.z), BTN.z);
@@ -251,17 +254,17 @@ function tile(x, z, hw, hd, top, col, o = {}) {
   scene.add(g);
   const c = addBox(x, z, hw, hd, top, top - 0.7, o); return { g, c };
 }
-const TOWER_STAR_TOP = 8.7;
+const TOWER_STAR_TOP = 7.3;
 {
-  tile(27, 28, 1.8, 1.8, 1.3, 0xffd1e8, { safe: true });
-  [[32, 28.5, 4.5, 6, 0, 2.6, 0xc9e8ff, 1.6], [40, 27, 5.0, 7.5, 1.5, 5.2, 0xffe3a8, 1.6]].forEach(([x, z, amp, per, ph, top, col, hw]) => {
+  tile(27, 28, 2.2, 2.2, 1.0, 0xffd1e8, { safe: true });
+  [[32.2, 28.5, 3.2, 8, 0, 2.0, 0xc9e8ff, 2.0], [41.2, 27, 3.5, 9, 1.5, 4.0, 0xffe3a8, 2.0]].forEach(([x, z, amp, per, ph, top, col, hw]) => {
     const t = tile(x, z, hw, hw, top, col); MOVERS.push({ g: t.g, c: t.c, bx: x, bz: z, amp, per, ph, top });
   });
-  tile(36, 28, 1.7, 1.7, 3.9, 0xd9c8ff, { safe: true });
+  tile(36, 28, 2.2, 2.2, 3.0, 0xd9c8ff, { safe: true });
   // cloud ledge
-  const cl = new THREE.Group(); cl.position.set(45, TOWER_STAR_TOP, 27);
+  const cl = new THREE.Group(); cl.position.set(46, TOWER_STAR_TOP, 27);
   [[0, -0.5, 0, 2.5], [1.6, -0.6, 0.8, 1.5], [-1.7, -0.6, -0.5, 1.6], [0.4, -0.6, -1.6, 1.4], [-0.3, -0.5, 1.7, 1.5]].forEach(([x, y, z, r]) => cl.add(S(G.sph, M(0xffffff, { emissive: 0x442244 }), r, r * 0.45, r, x, y, z)));
-  scene.add(cl); addCyl(45, 27, 2.6, TOWER_STAR_TOP, TOWER_STAR_TOP - 0.7, { safe: true });
+  scene.add(cl); addCyl(46, 27, 2.6, TOWER_STAR_TOP, TOWER_STAR_TOP - 0.7, { safe: true });
 }
 
 /* ---------- props: lamps, benches, blanket, door, wheel, islands, bubbles ---------- */
@@ -319,10 +322,10 @@ const STARS = [];
   const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, r = i % 2 ? 0.32 : 0.72, x = Math.cos(a) * r, y = Math.sin(a) * r; i ? sh.lineTo(x, y) : sh.moveTo(x, y); } sh.closePath();
   const sg = new THREE.ExtrudeGeometry(sh, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 2 }); sg.center();
   const sm = new THREE.MeshLambertMaterial({ color: 0xffe066, emissive: 0xffb830 });
-  [[MUSH.x + Math.cos(4 * 1.15 + 0.4) * 5.6, 5.0 + 1.0, MUSH.z + Math.sin(4 * 1.15 + 0.4) * 5.6, 'Mushroom Hill'],
+  [[MUSH.x + Math.cos(4 * 1.15 + 0.4) * 5.0, 4.0 + 1.0, MUSH.z + Math.sin(4 * 1.15 + 0.4) * 5.0, 'Mushroom Hill'],
    [POND.x, 0.5 + 1.0, POND.z, 'Pond Island'],
    [GARDEN.x, groundH(GARDEN.x, GARDEN.z) + 1.0, GARDEN.z, 'Secret Garden'],
-   [45, TOWER_STAR_TOP + 1.0, 27, 'Cloud Ledge']].forEach(([x, y, z, name]) => {
+   [46, TOWER_STAR_TOP + 1.0, 27, 'Cloud Ledge']].forEach(([x, y, z, name]) => {
     const g = new THREE.Group(); g.position.set(x, y, z);
     const m = new THREE.Mesh(sg, sm); g.add(m);
     const h = sprite(TEX.glow, 4.2, { color: 0xffe08a, blending: THREE.AdditiveBlending, opacity: 0.85 }); g.add(h);

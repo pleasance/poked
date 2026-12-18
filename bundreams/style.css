@@ -23,7 +23,9 @@ body.hiding #hideShade{opacity:1}
 #pips b.on{background:#ffa24c;box-shadow:0 0 8px #ffa24c}
 #joyWrap .lbl{opacity:.8}
 #joyWrap.joy{background:linear-gradient(90deg,#fff0b8,#ffd1ec,#e0d0ff)}
-#muteBtn{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:42px;height:42px;border-radius:50%;border:0;background:var(--glass);font-size:20px;color:var(--ink);box-shadow:0 3px 14px rgba(150,90,190,.25)}
+#audioBox{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;align-items:center;gap:8px;background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:24px;padding:0 4px 0 14px;height:42px;box-shadow:0 3px 14px rgba(150,90,190,.25)}
+#vol{width:84px;accent-color:#ff8fbd;touch-action:none;height:28px}
+#muteBtn{width:34px;box-shadow:none;height:34px;border-radius:50%;border:0;background:transparent;font-size:20px;color:var(--ink)}
 #muteBtn.off{opacity:.55}
 
 #toast{position:fixed;top:max(64px,calc(env(safe-area-inset-top) + 52px));left:50%;transform:translate(-50%,-10px);background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:9px 18px;border-radius:22px;font-weight:500;text-align:center;max-width:82vw;box-shadow:0 4px 18px rgba(150,90,190,.3);opacity:0;transition:.35s;pointer-events:none}

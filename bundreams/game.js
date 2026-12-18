@@ -126,6 +126,8 @@ bindBtn('bJump', () => act('jumpDown'), () => act('jumpUp'));
 bindBtn('bDig', () => act('dig')); bindBtn('bHide', () => act('hide')); bindBtn('bZoom', () => act('zoom')); bindBtn('bBinky', () => act('binky'));
 function toggleMute() { setMuted(!muted); $('muteBtn').textContent = muted ? '♪̸' : '♪'; $('muteBtn').classList.toggle('off', muted); }
 $('muteBtn').addEventListener('click', e => { e.stopPropagation(); toggleMute(); });
+$('vol').addEventListener('input', e => { setVolume(+e.target.value); if (muted && +e.target.value > 0) toggleMute(); });
+$('vol').addEventListener('change', e => e.target.blur()); setVolume(0.6);
 
 /* camera drag (mouse + touch) and touch joystick */
 let drag = null;
@@ -136,7 +138,7 @@ canvas.addEventListener('wheel', e => { cam.dist = clamp(cam.dist + e.deltaY * 0
 const camTouch = {};
 function onTouchStart(e) {
   for (const t of e.changedTouches) {
-    if (t.target.closest && t.target.closest('.btn,#muteBtn,#title')) continue;
+    if (t.target.closest && t.target.closest('.btn,#audioBox,#title')) continue;
     if (t.clientX < innerWidth * 0.48 && stick.id === null) {
       stick.id = t.identifier; stick.ox = t.clientX; stick.oy = t.clientY;
       const st = $('stick'); st.style.left = t.clientX + 'px'; st.style.top = t.clientY + 'px'; st.classList.add('on'); $('knob').style.transform = 'translate(-50%,-50%)';
@@ -412,7 +414,7 @@ function updateWorld(dt) {
   }
   /* pads */
   const btnNear = Math.hypot(B.pos.x - BTN.x, B.pos.z - BTN.z) < 1.7 && B.pos.y < btnFlower.position.y + 1;
-  if (btnNear && padTimer <= 0 && B.state === 'normal') { padTimer = 16; SFX.bloom(); toast('The lily pads bloom! Hurry across 🪷', 3); emit('spark', btnFlower.position, 10, 2, 3); }
+  if (btnNear && padTimer < 12 && B.state === 'normal') { if (padTimer <= 0) { SFX.bloom(); toast('The lily pads bloom! Take your time 🪷', 3); emit('spark', btnFlower.position, 10, 2, 3); } padTimer = 30; }
   if (padTimer > 0) padTimer -= dt;
   PADS.forEach((p, i) => {
     const want = padTimer > 0 ? 1 : 0, blink = padTimer > 0 && padTimer < 4 ? (Math.sin(simTime * 14) > 0 ? 1 : 0.55) : 1;
@@ -470,7 +472,7 @@ function updateHud(dt) {
   else if (B.state === 'hidden') h = 'Hidden! Press H, jump or move to pop out';
   else if (Math.hypot(B.pos.x - BTN.x, B.pos.z - BTN.z) < 6 && padTimer <= 0 && !STARS[1].got) h = 'Hop onto the glowing flower!';
   else if (TUNNELS.some(t => Math.hypot(t.x - B.pos.x, t.z - B.pos.z) < 3.2) && B.state === 'normal') h = 'Dig here to tunnel under the hedge! (F)';
-  else if (B.support && B.support.top > 5 && B.support.top < 6 && !STARS[3].got) h = B.joyT > 0 ? 'Time for a binky! (B)' : 'That ledge is high… a joyful binky could reach it!';
+  else if (B.support && B.support.top > 3.5 && B.support.top < 4.5 && !STARS[3].got) h = B.joyT > 0 ? 'Time for a binky! (B)' : 'That ledge is high… a joyful binky could reach it!';
   else if (B.hunger < 25) h = 'Find a carrot 🥕';
   setHint(h);
 }
