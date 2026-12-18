@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Bun Bun Dreams</title>
+<meta name="claude:search" content="Bun Bun Dreams is a cozy 3D browser game where you play a tiny bunny in a pastel dreamcore park and forest. Hop around, eat carrots to cure hunger, solve simple platform puzzles, dig tunnels, hide from a sleepy fox, and after three carrots unlock zoomies and binkies. Soft pink-lavender look, music-box soundtrack, works with keyboard or touch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<style>@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}</style>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="grain"></div><div id="vignette"></div><div id="hideShade"></div><div id="fade"></div>
+
+<div id="hud">
+  <div id="hungerWrap"><span class="ico">🥕</span><div class="bar"><i id="hungerFill"></i></div></div>
+  <div id="joyWrap"><span class="lbl">joy</span><div id="pips"><b></b><b></b><b></b></div><div class="bar thin"><i id="joyFill"></i></div></div>
+  <div id="stars">⭐ <span id="starCount">0</span>/4</div>
+</div>
+<button id="muteBtn" aria-label="Toggle music">♪</button>
+<div id="toast"></div>
+<div id="hint"></div>
+
+<div id="stick"><div id="knob"></div></div>
+<div id="actions">
+  <button class="btn" id="bBinky">✨<small>binky</small></button>
+  <button class="btn" id="bZoom">💨<small>zoomies</small></button>
+  <button class="btn" id="bHide">🫥<small>hide</small></button>
+  <button class="btn" id="bDig">⛏️<small>dig</small></button>
+  <button class="btn" id="bJump">🐇<small>hop</small></button>
+</div>
+
+<div id="title">
+  <div class="card">
+    <div class="moon">☾</div>
+    <h1>Bun Bun Dreams</h1>
+    <p class="sub">a tiny cozy dream for one very small bunny</p>
+    <ul>
+      <li>🥕 Eat carrots to keep your tummy happy</li>
+      <li>🐇 Hop around and collect the 4 dream stars</li>
+      <li>✨ 3 carrots unlock zoomies &amp; binkies</li>
+      <li>🕳️ Dig tunnels, hide from the sleepy fox</li>
+    </ul>
+    <p class="keys desk"><b>WASD</b> move · <b>Space</b> hold &amp; release to leap · <b>F</b> dig · <b>H</b> hide · <b>Z</b> zoomies · <b>B</b> binky · drag to look · <b>M</b> music</p>
+    <p class="keys mob"><b>Left side</b> drag to move · <b>Right side</b> drag to look · buttons to hop, dig, hide</p>
+    <button id="startBtn">Start dreaming</button>
+  </div>
+</div>
+<div id="finale"><div class="card"><div class="moon">☾</div><h2>The dream is complete</h2><p class="sub">You found all four stars. The sky is tucked in and the park is yours to wander for as long as you like.</p><button id="again">Keep hopping</button></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="audio.js"></script>
+<script src="world.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
